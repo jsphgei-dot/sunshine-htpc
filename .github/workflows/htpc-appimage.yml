@@ -101,14 +101,19 @@ jobs:
           COMMIT: ${{ github.sha }}
         run: |
           chmod +x ./scripts/linux_build.sh
-          ./scripts/linux_build.sh \
-            --publisher-name="${GITHUB_REPOSITORY_OWNER}" \
-            --publisher-website="https://github.com/${GITHUB_REPOSITORY}" \
-            --publisher-issue-url="https://github.com/${GITHUB_REPOSITORY}/issues" \
-            --skip-cleanup \
-            --skip-package \
-            --ubuntu-test-repo \
-            --appimage-build
+          # Every step but validation, which checks the store listing online and fails while upstream's screenshot
+          # URL is gone (01-sunshine-welcome-page.png). It checks no code
+          for step in deps cmake build; do
+            ./scripts/linux_build.sh \
+              --step="$step" \
+              --publisher-name="${GITHUB_REPOSITORY_OWNER}" \
+              --publisher-website="https://github.com/${GITHUB_REPOSITORY}" \
+              --publisher-issue-url="https://github.com/${GITHUB_REPOSITORY}/issues" \
+              --skip-cleanup \
+              --skip-package \
+              --ubuntu-test-repo \
+              --appimage-build
+          done
           ccache --show-stats | head -5
 
       - name: Package Linux - AppImage
