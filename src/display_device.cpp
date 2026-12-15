@@ -837,6 +837,13 @@ namespace display_device {
       return output_name;
     }
 #endif
+#ifdef _WIN32
+    // htpc: a Windows display name such as \\.\DISPLAY2 is used as it is, since a program choosing a screen knows
+    // that name but not the device id Sunshine works out from the display path
+    if (mapped_name.empty() && output_name.starts_with(R"(\\.\)")) {
+      return output_name;
+    }
+#endif
 
     return mapped_name;
   }

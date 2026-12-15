@@ -1103,7 +1103,8 @@ supported on the current platform.
               }
             ]
             @endcode
-            You need to use the `device_id` value.
+            You need to use the `device_id` value. The htpc fork also takes the Windows display name, such as
+            `\\.\DISPLAY2`, when no device id matches.
             }
         </td>
     </tr>
@@ -1127,6 +1128,7 @@ supported on the current platform.
         <td>Example (Windows)</td>
         <td colspan="2">@code{}
             output_name = {daeac860-f4db-5208-b1f5-cf59444fb768}
+            output_name = \\.\DISPLAY2
             @endcode</td>
     </tr>
 </table>

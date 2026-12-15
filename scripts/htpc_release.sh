@@ -4,6 +4,8 @@
 # Gets the AppImage from the run's build-Linux-AppImage-x86_64 artifact. When a run on the build-pc runner built it but
 # couldn't upload it, it copies the AppImage from that runner's workspace instead and uploads it from here.
 # Signs with the key in $HTPC_SIGNING_KEY (default ~/.ssh/azahar-htpc-signing) under the sunshine-htpc namespace.
+# With HTPC_WINDOWS_ZIP set to a tested zip from scripts/htpc_windows_build.sh, the release carries it and its signature
+# too, as sunshine-htpc-windows-x64.zip, which the suite installs on Windows. Build it from the same commit.
 set -euo pipefail
 run=${1:?run id}
 tag=${2:?tag, like 2026.914.233613-htpc2}
@@ -38,8 +40,17 @@ ssh-keygen -q -Y sign -f "$key" -n sunshine-htpc "$app"
 # The same check the suite runs, against the key's own public half
 printf 'sunshine-htpc %s\n' "$(cut -d' ' -f1,2 "$key.pub")" > "$work/signers"
 ssh-keygen -q -Y verify -f "$work/signers" -I sunshine-htpc -n sunshine-htpc -s "$app.sig" < "$app" >/dev/null
+assets=("$app" "$app.sig")
+if [ -n "${HTPC_WINDOWS_ZIP:-}" ]; then
+    zip=$work/sunshine-htpc-windows-x64.zip
+    cp "$HTPC_WINDOWS_ZIP" "$zip"
+    unzip -l "$zip" | grep -q ' Sunshine/sunshine.exe$' || { echo "$HTPC_WINDOWS_ZIP has no Sunshine/sunshine.exe" >&2; exit 1; }
+    ssh-keygen -q -Y sign -f "$key" -n sunshine-htpc "$zip"
+    ssh-keygen -q -Y verify -f "$work/signers" -I sunshine-htpc -n sunshine-htpc -s "$zip.sig" < "$zip" >/dev/null
+    assets+=("$zip" "$zip.sig")
+fi
 
 commit=$(gh run view "$run" --repo "$repo" --json headSha --jq .headSha)
-gh release create "$tag" "$app" "$app.sig" --repo "$repo" --target "$commit" --title "sunshine-htpc $tag" \
-    --notes "Sunshine with the htpc patches, built by run $run from $commit. The HTPC suite checks \`sunshine-htpc.AppImage.sig\` before installing it."
+gh release create "$tag" "${assets[@]}" --repo "$repo" --target "$commit" --title "sunshine-htpc $tag" \
+    --notes "Sunshine with the htpc patches, built by run $run from $commit. The HTPC suite checks each file's \`.sig\` before installing it."
 echo "released $tag"

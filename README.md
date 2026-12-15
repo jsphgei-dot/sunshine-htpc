@@ -14,6 +14,8 @@ screen to a phone with Moonlight, used by the [HTPC suite](https://github.com/js
 * **Tell the client the screen's shape:** a `screen_orientation` setting (`portrait` or `landscape`), sent in the server
   info as `ScreenOrientation`. [moonlight-htpc](https://github.com/jsphgei-dot/moonlight-htpc) streams in portrait when
   it says `portrait`, for a phone showing both of a DS or 3DS game's screens.
+* **Choose a Windows screen by its name:** `output_name` also takes the Windows display name, such as `\\.\DISPLAY2`,
+  which a launcher placing a game window knows, not only the device id Sunshine works out.
 
 ## Releases
 
