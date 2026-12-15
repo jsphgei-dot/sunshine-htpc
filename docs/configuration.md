@@ -975,6 +975,26 @@ supported on the current platform.
     </tr>
 </table>
 
+### capture_cursor
+
+<table>
+    <tr>
+        <td>Description</td>
+        <td colspan="2">
+            Whether the streamed picture includes the mouse pointer. Turn it off when the client uses touch, such as a
+            phone streaming one screen. Only the KWin capture on Linux supports turning it off.
+        </td>
+    </tr>
+    <tr>
+        <td>Default</td>
+        <td colspan="2">@code{}enabled@endcode</td>
+    </tr>
+    <tr>
+        <td>Example</td>
+        <td colspan="2">@code{}capture_cursor = disabled@endcode</td>
+    </tr>
+</table>
+
 ### output_name
 
 <table>
