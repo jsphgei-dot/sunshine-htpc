@@ -1,3 +1,18 @@
+# sunshine-htpc
+
+A fork of [Sunshine](https://github.com/LizardByte/Sunshine) with small patches for streaming an emulator's bottom
+screen to a phone with Moonlight, used by the [HTPC suite](https://github.com/jsphgei-dot/htpc). The changes are on the
+`htpc` branch, on top of the Sunshine release named in each commit's base. For anything else, use upstream Sunshine.
+
+## Changes from Sunshine
+
+* **Capture without the pointer:** a `capture_cursor` setting, on by default. With `capture_cursor = disabled`, the KWin
+  capture on Linux leaves the mouse pointer out of the stream, so a touch client sees no cursor.
+
+<sub>this code was made using ai assistance</sub>
+
+---
+
 <div align="center">
   <img
     src="sunshine.svg"
