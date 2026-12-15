@@ -1,0 +1,21 @@
+---
+# Builds the htpc branch as an AppImage with upstream's own Linux job. The only workflow enabled in this fork
+name: htpc AppImage
+permissions: {}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to stamp into the build, the upstream release plus the htpc suffix
+        required: true
+        type: string
+
+jobs:
+  linux:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci-linux.yml
+    with:
+      release_commit: ${{ github.sha }}
+      release_version: ${{ inputs.version }}
