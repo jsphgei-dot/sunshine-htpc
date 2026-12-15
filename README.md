@@ -22,6 +22,11 @@ Run the `htpc AppImage` workflow (`runner=windows` builds on the build-pc runner
 `sunshine-htpc` namespace and publishes it with its `.sig`. When the runner built it but couldn't upload it, the script
 copies the AppImage from the runner and uploads it from the PC running the script.
 
+The `htpc Windows` workflow builds the same branch for Windows x64 on GitHub's Windows Server 2022 and uploads a
+portable zip (the `build-Windows-AMD64` artifact). It isn't released yet: the suite's phone screen on Windows is still
+being built. For test builds, `scripts/htpc_windows_build.sh` builds the checkout natively on a Windows PC over SSH
+with its own MSYS2 and brings the zip back (set it up once with `--setup`; the script's header explains both).
+
 <sub>this code was made using ai assistance</sub>
 
 ---
