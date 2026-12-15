@@ -1231,6 +1231,11 @@ namespace nvhttp {
     tree.put("root.ExternalPort", net::map_port(PORT_HTTP));
     tree.put("root.MaxLumaPixelsHEVC", video::active_hevc_mode > 1 ? "1869449984" : "0");
 
+    // htpc: the shape of the streamed screen, so a client such as moonlight-htpc can stream a portrait screen in portrait
+    if (!config::video.screen_orientation.empty()) {
+      tree.put("root.ScreenOrientation", config::video.screen_orientation);
+    }
+
     // Only include the MAC address for requests sent from paired clients over HTTPS.
     // For HTTP requests, use a placeholder MAC address that Moonlight knows to ignore.
     if constexpr (std::is_same_v<SunshineHTTPS, T>) {

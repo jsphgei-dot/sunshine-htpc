@@ -785,6 +785,7 @@ namespace config {
     {},  // adapter_name
     {},  // output_name
     false,  // capture_cursor (htpc: a phone used as a touchscreen has no use for the pointer)
+    {},  // screen_orientation
 
     {
       video_t::dd_t::config_option_e::disabled,  // configuration_option
@@ -1704,6 +1705,7 @@ namespace config {
     string_f(vars, "adapter_name", video.adapter_name);
     string_f(vars, "output_name", video.output_name);
     bool_f(vars, "capture_cursor", video.capture_cursor);
+    string_restricted_f(vars, "screen_orientation", video.screen_orientation, {"portrait"sv, "landscape"sv});
 
     generic_f(vars, "dd_configuration_option", video.dd.configuration_option, dd::config_option_from_view);
     generic_f(vars, "dd_resolution_option", video.dd.resolution_option, dd::resolution_option_from_view);

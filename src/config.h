@@ -138,6 +138,7 @@ namespace config {
     std::string adapter_name;  ///< Display adapter name selected in configuration.
     std::string output_name;  ///< Display output name selected in configuration.
     bool capture_cursor;  ///< Whether the captured picture includes the mouse pointer (KWin capture only).
+    std::string screen_orientation;  ///< portrait or landscape, told to clients so they can stream in that shape (htpc).
 
     /**
      * @brief Display-device integration settings.

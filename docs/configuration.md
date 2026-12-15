@@ -995,6 +995,26 @@ supported on the current platform.
     </tr>
 </table>
 
+### screen_orientation
+
+<table>
+    <tr>
+        <td>Description</td>
+        <td colspan="2">
+            The shape of the streamed screen, sent to clients in the server info as `ScreenOrientation`. moonlight-htpc
+            streams in portrait when this says `portrait`. Leave it unset for clients to choose as usual. (htpc fork)
+        </td>
+    </tr>
+    <tr>
+        <td>Default</td>
+        <td colspan="2">unset</td>
+    </tr>
+    <tr>
+        <td>Example</td>
+        <td colspan="2">@code{}screen_orientation = portrait@endcode</td>
+    </tr>
+</table>
+
 ### output_name
 
 <table>
