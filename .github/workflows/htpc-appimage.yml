@@ -49,6 +49,19 @@ jobs:
       CMAKE_C_COMPILER_LAUNCHER: ccache
       CMAKE_CXX_COMPILER_LAUNCHER: ccache
     steps:
+      # One build at a time in the WSL VM: the azahar-htpc builder distro takes the same lock (/mnt/wsl is shared by
+      # every distro), since two builds together ran the VM out of memory and stalled both. A holder process keeps the
+      # lock for the whole job and lets go when the last step removes its file, or when the runner clears its temp folder
+      - name: Wait for the other build on this PC
+        timeout-minutes: 120
+        run: |
+          hold="$RUNNER_TEMP/htpc-build.hold"
+          touch "$hold"
+          nohup flock /mnt/wsl/htpc-build.lock sh -c 'touch "$1.locked"; while [ -e "$1" ]; do sleep 5; done; rm -f "$1.locked"' _ "$hold" \
+            >/dev/null 2>&1 &
+          until [ -e "$hold.locked" ]; do sleep 5; done
+          echo "build lock taken"
+
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -150,3 +163,7 @@ jobs:
           name: build-Linux-AppImage-x86_64
           path: artifacts/
           if-no-files-found: error
+
+      - name: Let the other build on this PC go
+        if: always()
+        run: rm -f "$RUNNER_TEMP/htpc-build.hold"
