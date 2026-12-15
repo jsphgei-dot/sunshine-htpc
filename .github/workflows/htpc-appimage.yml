@@ -1,5 +1,7 @@
 ---
-# Builds the htpc branch as an AppImage with upstream's own Linux job. The only workflow enabled in this fork
+# Builds the htpc branch as an x86_64 AppImage. The only workflow enabled in this fork, and it runs only when someone
+# with write access starts it. "windows" uses the owner's self hosted runner (Ubuntu 22.04 in WSL), "hosted" calls
+# upstream's own Linux job on GitHub's runners. Both upload the AppImage as the build-Linux-AppImage-x86_64 artifact
 name: htpc AppImage
 permissions: {}
 
@@ -10,12 +12,136 @@ on:
         description: Version to stamp into the build, the upstream release plus the htpc suffix
         required: true
         type: string
+      runner:
+        description: Where to build
+        required: true
+        type: choice
+        default: windows
+        options:
+          - windows
+          - hosted
 
 jobs:
-  linux:
+  hosted:
+    if: inputs.runner == 'hosted'
     permissions:
       contents: read
     uses: ./.github/workflows/ci-linux.yml
     with:
       release_commit: ${{ github.sha }}
       release_version: ${{ inputs.version }}
+
+  # Upstream's AppImage-x86_64 steps from ci-linux.yml, without "More space" (it removes system software to free disk,
+  # fine on a throwaway runner, not on this PC) and without the tests. The build folder and CUDA stay between runs
+  self-hosted:
+    if: inputs.runner == 'windows'
+    name: AppImage-x86_64 (self hosted)
+    permissions:
+      contents: read
+    runs-on: [self-hosted, linux, x64, htpc-ubuntu-22.04]
+    timeout-minutes: 120
+    env:
+      APP_ID: dev.lizardbyte.app.Sunshine
+      M_ARCH: x86_64
+      VERSION: ${{ inputs.version }}
+      # linuxdeploy is an AppImage itself, and WSL has no FUSE to mount it
+      APPIMAGE_EXTRACT_AND_RUN: 1
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          submodules: recursive
+          clean: false
+
+      - name: Setup Dependencies Linux
+        timeout-minutes: 10
+        run: |
+          rm -rf artifacts && mkdir -p artifacts
+          sudo add-apt-repository -y universe
+          sudo apt-get install -y \
+            ccache \
+            libdrm-dev \
+            libfuse2 \
+            libgl-dev \
+            libwayland-dev \
+            libx11-xcb-dev \
+            libxcb-dri3-dev \
+            libxfixes-dev \
+            libxtst-dev
+
+      - name: Build latest libva
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        timeout-minutes: 10
+        run: |
+          tag=$(gh release view --repo=intel/libva --json tagName -q .tagName)
+          marker="$HOME/.cache/htpc-libva-$tag"
+          [ -f "$marker" ] && { echo "libva $tag already built"; exit 0; }
+          dir=$(mktemp -d) && cd "$dir"
+          gh release download "$tag" --archive=tar.gz --repo=intel/libva
+          tar xzf libva-*.tar.gz && rm libva-*.tar.gz
+          cd libva-*
+          ./autogen.sh --prefix=/usr --libdir="/usr/lib/${M_ARCH}-linux-gnu" \
+            --enable-drm \
+            --enable-x11 \
+            --enable-glx \
+            --enable-wayland \
+            --without-legacy
+          make -j "$(nproc)"
+          sudo make install
+          cd / && rm -rf "$dir"
+          mkdir -p "$HOME/.cache" && touch "$marker"
+
+      - name: Build Linux
+        env:
+          BRANCH: ${{ github.ref_name }}
+          BUILD_VERSION: ${{ inputs.version }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          chmod +x ./scripts/linux_build.sh
+          ./scripts/linux_build.sh \
+            --publisher-name="${GITHUB_REPOSITORY_OWNER}" \
+            --publisher-website="https://github.com/${GITHUB_REPOSITORY}" \
+            --publisher-issue-url="https://github.com/${GITHUB_REPOSITORY}/issues" \
+            --skip-cleanup \
+            --skip-package \
+            --ubuntu-test-repo \
+            --appimage-build
+          ccache --show-stats | head -5
+
+      - name: Package Linux - AppImage
+        working-directory: build
+        run: |
+          rm -rf AppDir Sunshine*.AppImage
+          DESTDIR=AppDir ninja install
+          test -f AppDir/usr/share/sunshine/udev/rules.d/60-sunshine.rules
+          cp -f ../packaging/linux/AppImage/AppRun ./AppDir/
+          chmod +x ./AppDir/AppRun
+          DESKTOP_FILE="${DESKTOP_FILE:-${APP_ID}.desktop}"
+          ICON_FILE="${ICON_FILE:-sunshine.png}"
+          LINUXDEPLOY_GH="https://github.com/linuxdeploy/linuxdeploy"
+          for tool in linuxdeploy linuxdeploy-plugin-qt; do
+            [ -x "$tool-${M_ARCH}.AppImage" ] && continue
+            wget --max-redirect=1 -q "${LINUXDEPLOY_GH}${tool#linuxdeploy}/releases/download/continuous/$tool-${M_ARCH}.AppImage"
+            chmod +x "$tool-${M_ARCH}.AppImage"
+          done
+          export QMAKE=/usr/lib/qt6/bin/qmake
+          export EXTRA_QT_MODULES="svg;"
+          "./linuxdeploy-${M_ARCH}.AppImage" \
+            --appdir ./AppDir \
+            --plugin qt \
+            --executable ./sunshine \
+            --icon-file "../$ICON_FILE" \
+            --desktop-file "./$DESKTOP_FILE" \
+            --output appimage
+          mv Sunshine*.AppImage "../artifacts/Sunshine_${VERSION}_${M_ARCH}.AppImage"
+          chmod +x "../artifacts/Sunshine_${VERSION}_${M_ARCH}.AppImage"
+
+      - name: Upload Artifacts
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        with:
+          name: build-Linux-AppImage-x86_64
+          path: artifacts/
+          if-no-files-found: error
