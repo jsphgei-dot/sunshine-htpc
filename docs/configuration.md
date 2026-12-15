@@ -987,11 +987,11 @@ supported on the current platform.
     </tr>
     <tr>
         <td>Default</td>
-        <td colspan="2">@code{}enabled@endcode</td>
+        <td colspan="2">@code{}disabled@endcode (htpc fork)</td>
     </tr>
     <tr>
         <td>Example</td>
-        <td colspan="2">@code{}capture_cursor = disabled@endcode</td>
+        <td colspan="2">@code{}capture_cursor = enabled@endcode</td>
     </tr>
 </table>
 

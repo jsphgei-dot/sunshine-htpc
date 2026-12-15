@@ -6,8 +6,11 @@ screen to a phone with Moonlight, used by the [HTPC suite](https://github.com/js
 
 ## Changes from Sunshine
 
-* **Capture without the pointer:** a `capture_cursor` setting, on by default. With `capture_cursor = disabled`, the KWin
-  capture on Linux leaves the mouse pointer out of the stream, so a touch client sees no cursor.
+* **Capture without the pointer:** a `capture_cursor` setting. With `capture_cursor = disabled`, the KWin capture on
+  Linux leaves the mouse pointer out of the stream, so a touch client sees no cursor.
+* **Defaults for a phone touchscreen,** so it needs no setup: the KWin capture on Linux (`capture = kwin`, no prompt for a
+  program outside a sandbox), no pointer (`capture_cursor = disabled`), no sound (`stream_audio = disabled`, the TV
+  keeps it) and H.264 only (`hevc_mode = 1`, `av1_mode = 1`). Set any of them in `sunshine.conf` to change it.
 
 <sub>this code was made using ai assistance</sub>
 
