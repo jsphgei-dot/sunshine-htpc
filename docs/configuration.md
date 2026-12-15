@@ -982,7 +982,8 @@ supported on the current platform.
         <td>Description</td>
         <td colspan="2">
             Whether the streamed picture includes the mouse pointer. Turn it off when the client uses touch, such as a
-            phone streaming one screen. Only the KWin capture on Linux supports turning it off.
+            phone streaming one screen. The KWin capture on Linux and every capture on Windows (Desktop Duplication and
+            Windows.Graphics.Capture) support turning it off.
         </td>
     </tr>
     <tr>

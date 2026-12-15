@@ -1,0 +1,125 @@
+---
+# Builds the htpc branch for Windows x64 as a portable zip, for the HTPC suite's phone screen on Windows. Runs only when
+# someone with write access starts it, on GitHub's Windows Server 2022, since the owner's self hosted runner is Linux in
+# WSL. Upstream's Windows-AMD64 steps from ci-windows.yml without its tests, ARM64, the installer and its signing.
+# Uploads the zip as the build-Windows-AMD64 artifact
+name: htpc Windows
+permissions: {}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to stamp into the build, the upstream release plus the htpc suffix
+        required: true
+        type: string
+
+env:
+  PYTHON_VERSION: '3.14'
+
+jobs:
+  windows:
+    name: Windows-AMD64
+    runs-on: windows-2022
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: msys2 {0}
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          submodules: recursive
+
+      - name: Setup Dependencies Windows
+        uses: msys2/setup-msys2@66cd2cce69caa17b53920067426061ca1de3a884  # v2.32.0
+        with:
+          msystem: ucrt64
+          update: true
+          install: >-
+            wget
+
+      - name: Update Windows dependencies
+        run: |
+          t=ucrt-x86_64
+          pacman -Syu --noconfirm git \
+            "mingw-w64-$t-boost" "mingw-w64-$t-cmake" "mingw-w64-$t-cppwinrt" "mingw-w64-$t-curl-winssl" \
+            "mingw-w64-$t-doxygen" "mingw-w64-$t-gcc" "mingw-w64-$t-graphviz" "mingw-w64-$t-miniupnpc" \
+            "mingw-w64-$t-nlohmann-json" "mingw-w64-$t-onevpl" "mingw-w64-$t-openssl" "mingw-w64-$t-opus" \
+            "mingw-w64-$t-toolchain" "mingw-w64-$t-qt6-static" "mingw-w64-$t-MinHook"
+
+      - name: Setup NodeJS
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020  # v7.0.0
+        with:
+          node-version: 'lts/*'
+
+      - name: NodeJS Path
+        shell: pwsh
+        run: |
+          $NODEJS_PATH = Split-Path -Path (Get-Command node).Source -Parent
+          echo "NODEJS_PATH=$NODEJS_PATH" >> $env:GITHUB_ENV
+
+      - name: Setup python
+        id: setup-python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4  # v10.1.0
+        with:
+          enable-cache: true
+
+      - name: Sync Python tools
+        env:
+          MSYS2_PATH_TYPE: inherit
+          UV_PYTHON: ${{ steps.setup-python.outputs.python-path }}
+        run: uv sync --locked --no-python-downloads --no-install-project
+
+      - name: Build Windows
+        env:
+          BRANCH: ${{ github.ref_name }}
+          BUILD_VERSION: ${{ inputs.version }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          export PATH="$PATH:$(cygpath "$NODEJS_PATH")"
+          cmake -B build -G Ninja -S . \
+            -DBUILD_TESTS=OFF \
+            -DBUILD_DOCS=OFF \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DSUNSHINE_ASSETS_DIR=assets \
+            -DSUNSHINE_PUBLISHER_NAME="${GITHUB_REPOSITORY_OWNER}" \
+            -DSUNSHINE_PUBLISHER_WEBSITE="https://github.com/${GITHUB_REPOSITORY}" \
+            -DSUNSHINE_PUBLISHER_ISSUE_URL="https://github.com/${GITHUB_REPOSITORY}/issues"
+          echo "::add-matcher::.github/matchers/gcc.json"
+          ninja -C build
+          echo "::remove-matcher owner=gcc::"
+
+      # The zip must run on a PC with no MSYS2, so nothing may load a DLL from the MSYS2 folders
+      - name: Check Windows linkage
+        run: |
+          set -euo pipefail
+          bad=""
+          for binary in build/sunshine.exe build/tools/audio-info.exe build/tools/dxgi-info.exe build/tools/sunshinesvc.exe; do
+            linkage="$(ldd "$binary")"
+            found="$(grep -iE '=>[[:space:]]+not found|=>[[:space:]]+/(ucrt64|mingw64)/bin/' <<< "$linkage" \
+              | grep -viE '^[[:space:]]*(zlib1\.dll|minhook-detours\..*\.dll|api-ms-win-|ext-ms-win-)' || true)"
+            if [ -n "$found" ]; then bad="$bad"$'\n'"$binary:"$'\n'"$found"; fi
+          done
+          if [ -n "$bad" ]; then echo "Unexpected runtime dependencies:$bad"; exit 1; fi
+
+      - name: Package Windows
+        run: |
+          mkdir -p artifacts
+          cd build
+          cpack -G ZIP
+          mv ./cpack_artifacts/Sunshine.zip ../artifacts/sunshine-htpc-windows-x64.zip
+
+      - name: Upload Artifacts
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        with:
+          name: build-Windows-AMD64
+          path: artifacts/
+          if-no-files-found: error
