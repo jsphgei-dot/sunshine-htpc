@@ -12,6 +12,13 @@ screen to a phone with Moonlight, used by the [HTPC suite](https://github.com/js
   program outside a sandbox), no pointer (`capture_cursor = disabled`), no sound (`stream_audio = disabled`, the TV
   keeps it) and H.264 only (`hevc_mode = 1`, `av1_mode = 1`). Set any of them in `sunshine.conf` to change it.
 
+## Releases
+
+Run the `htpc AppImage` workflow (`runner=windows` builds on the build-pc runner, `runner=hosted` on GitHub's Ubuntu
+22.04), then `scripts/htpc_release.sh <run id> <tag>`. It signs the AppImage with the suite's build key under the
+`sunshine-htpc` namespace and publishes it with its `.sig`. When the runner built it but couldn't upload it, the script
+copies the AppImage from the runner and uploads it from the PC running the script.
+
 <sub>this code was made using ai assistance</sub>
 
 ---
