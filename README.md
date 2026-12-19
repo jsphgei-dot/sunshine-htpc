@@ -11,6 +11,10 @@ screen to a phone with Moonlight, used by the [HTPC suite](https://github.com/js
 * **Defaults for a phone touchscreen,** so it needs no setup: the KWin capture on Linux (`capture = kwin`, no prompt for a
   program outside a sandbox), no pointer (`capture_cursor = disabled`), no sound (`stream_audio = disabled`, the TV
   keeps it) and H.264 only (`hevc_mode = 1`, `av1_mode = 1`). Set any of them in `sunshine.conf` to change it.
+* **The phone's microphone and cameras:** `phone_microphone` names the sink that plays the microphone of a phone running
+  [moonlight-htpc](https://github.com/jsphgei-dot/moonlight-htpc), and `phone_camera_front` and `phone_camera_back` name
+  the `v4l2loopback` devices that show its cameras. They travel over the encrypted control stream, as the gamepads do. A
+  camera is on only while a program reads its device. Linux only.
 * **Tell the client the screen's shape:** a `screen_orientation` setting (`portrait` or `landscape`), sent in the server
   info as `ScreenOrientation`. [moonlight-htpc](https://github.com/jsphgei-dot/moonlight-htpc) streams in portrait when
   it says `portrait`, for a phone showing both of a DS or 3DS game's screens.

@@ -139,6 +139,8 @@ namespace config {
     std::string output_name;  ///< Display output name selected in configuration.
     bool capture_cursor;  ///< Whether the captured picture includes the mouse pointer (KWin capture on Linux, every capture on Windows).
     std::string screen_orientation;  ///< portrait or landscape, told to clients so they can stream in that shape (htpc).
+    std::string phone_camera_front;  ///< v4l2loopback device for the phone's front camera, empty for none (htpc).
+    std::string phone_camera_back;  ///< v4l2loopback device for the phone's back camera, empty for none (htpc).
 
     /**
      * @brief Display-device integration settings.
@@ -231,6 +233,7 @@ namespace config {
     std::string virtual_sink;  ///< Virtual audio sink for audio routing
     bool stream;  ///< Enable audio streaming to clients
     bool install_steam_drivers;  ///< Install Steam audio drivers for enhanced compatibility
+    std::string phone_microphone;  ///< Sink the phone's microphone plays into, empty for none (htpc).
   };
 
   /**

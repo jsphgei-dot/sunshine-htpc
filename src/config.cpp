@@ -786,6 +786,8 @@ namespace config {
     {},  // output_name
     false,  // capture_cursor (htpc: a phone used as a touchscreen has no use for the pointer)
     {},  // screen_orientation
+    {},  // phone_camera_front
+    {},  // phone_camera_back
 
     {
       video_t::dd_t::config_option_e::disabled,  // configuration_option
@@ -812,6 +814,7 @@ namespace config {
     {},  // virtual_sink
     false,  // stream audio (htpc: the TV keeps the sound)
     true,  // install_steam_drivers
+    {},  // phone_microphone
   };
 
   /**
@@ -1706,6 +1709,8 @@ namespace config {
     string_f(vars, "output_name", video.output_name);
     bool_f(vars, "capture_cursor", video.capture_cursor);
     string_restricted_f(vars, "screen_orientation", video.screen_orientation, {"portrait"sv, "landscape"sv});
+    string_f(vars, "phone_camera_front", video.phone_camera_front);
+    string_f(vars, "phone_camera_back", video.phone_camera_back);
 
     generic_f(vars, "dd_configuration_option", video.dd.configuration_option, dd::config_option_from_view);
     generic_f(vars, "dd_resolution_option", video.dd.resolution_option, dd::resolution_option_from_view);
@@ -1745,6 +1750,7 @@ namespace config {
     list_prep_cmd_f(vars, "global_prep_cmd", config::sunshine.prep_cmds);
 
     string_f(vars, "audio_sink", audio.sink);
+    string_f(vars, "phone_microphone", audio.phone_microphone);
     string_f(vars, "virtual_sink", audio.virtual_sink);
     bool_f(vars, "stream_audio", audio.stream);
     bool_f(vars, "install_steam_audio_drivers", audio.install_steam_drivers);

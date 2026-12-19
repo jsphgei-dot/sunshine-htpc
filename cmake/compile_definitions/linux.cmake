@@ -322,6 +322,10 @@ list(APPEND PLATFORM_TARGET_FILES
         "${CMAKE_SOURCE_DIR}/src/platform/linux/misc.cpp"
         "${CMAKE_SOURCE_DIR}/src/platform/linux/audio.cpp")
 
+# htpc: the phone's microphone and cameras
+list(APPEND PLATFORM_TARGET_FILES
+        "${CMAKE_SOURCE_DIR}/src/platform/linux/phone_media.cpp")
+
 list(APPEND PLATFORM_LIBRARIES
         dl
         pulse

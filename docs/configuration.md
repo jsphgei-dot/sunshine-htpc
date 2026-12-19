@@ -897,6 +897,26 @@ supported on the current platform.
     </tr>
 </table>
 
+### phone_microphone
+
+<table>
+    <tr>
+        <td>Description</td>
+        <td colspan="2">
+            The PulseAudio or PipeWire sink that plays the microphone of a phone running moonlight-htpc. Make it a
+            null sink, so programs can record its monitor and nobody hears it. Linux only. (htpc fork)
+        </td>
+    </tr>
+    <tr>
+        <td>Default</td>
+        <td colspan="2">unset</td>
+    </tr>
+    <tr>
+        <td>Example</td>
+        <td colspan="2">@code{}phone_microphone = phone_mic@endcode</td>
+    </tr>
+</table>
+
 ### install_steam_audio_drivers
 
 <table>
@@ -1013,6 +1033,46 @@ supported on the current platform.
     <tr>
         <td>Example</td>
         <td colspan="2">@code{}screen_orientation = portrait@endcode</td>
+    </tr>
+</table>
+
+### phone_camera_front
+
+<table>
+    <tr>
+        <td>Description</td>
+        <td colspan="2">
+            The v4l2loopback device that shows the front camera of a phone running moonlight-htpc, as 640x480 MJPEG.
+            The phone's camera is on only while a program reads the device. Linux only. (htpc fork)
+        </td>
+    </tr>
+    <tr>
+        <td>Default</td>
+        <td colspan="2">unset</td>
+    </tr>
+    <tr>
+        <td>Example</td>
+        <td colspan="2">@code{}phone_camera_front = /dev/video10@endcode</td>
+    </tr>
+</table>
+
+### phone_camera_back
+
+<table>
+    <tr>
+        <td>Description</td>
+        <td colspan="2">
+            The v4l2loopback device that shows the back camera of a phone running moonlight-htpc, as `phone_camera_front`
+            does for the front one. Linux only. (htpc fork)
+        </td>
+    </tr>
+    <tr>
+        <td>Default</td>
+        <td colspan="2">unset</td>
+    </tr>
+    <tr>
+        <td>Example</td>
+        <td colspan="2">@code{}phone_camera_back = /dev/video11@endcode</td>
     </tr>
 </table>
 

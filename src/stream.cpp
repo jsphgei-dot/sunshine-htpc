@@ -29,6 +29,7 @@ extern "C" {
 #include "input.h"
 #include "logging.h"
 #include "network.h"
+#include "phone_media.h"
 #include "platform/common.h"
 #include "process.h"
 #include "stream.h"
@@ -549,6 +550,8 @@ namespace stream {
       platf::feedback_queue_t feedback_queue;  ///< Queue of controller feedback awaiting control-channel delivery.
       safe::mail_raw_t::event_t<video::hdr_info_t> hdr_queue;  ///< Queue of HDR metadata awaiting control-channel delivery.
     } control;  ///< Runtime state for the encrypted GameStream control channel.
+
+    std::unique_ptr<phone_media::devices_t> phone;  ///< The phone's microphone and cameras, once it offers them (htpc).
 
     std::uint32_t launch_session_id;  ///< RTSP launch-session ID associated with this stream.
     std::string client_cert;  ///< PEM certificate for the paired client owning the stream.
@@ -1208,6 +1211,33 @@ namespace stream {
 
       session->video.invalidate_ref_frames_events->raise(std::make_pair(firstFrame, lastFrame));
     });
+
+#ifdef __linux__
+    server->map(phone_media::PTYPE_SOURCES, [](session_t *session, const std::string_view &payload) {
+      if (payload.empty()) {
+        return;
+      }
+      BOOST_LOG(info) << "The phone offers its sources: "sv << util::hex((std::uint8_t) payload[0]).to_string_view();
+      // The old devices close first, since a new announcement reopens the same ones
+      session->phone.reset();
+      session->phone = phone_media::open(payload[0], [queue = session->control.feedback_queue](std::uint8_t sensor, bool on) {
+        BOOST_LOG(info) << "Turning phone source "sv << (int) sensor << (on ? " on"sv : " off"sv);
+        queue->raise(platf::gamepad_feedback_msg_t::make_motion_event_state(phone_media::CONTROLLER, sensor, on));
+      });
+    });
+
+    server->map(phone_media::PTYPE_MICROPHONE, [](session_t *session, const std::string_view &payload) {
+      if (session->phone) {
+        session->phone->microphone(payload);
+      }
+    });
+
+    server->map(phone_media::PTYPE_CAMERA, [](session_t *session, const std::string_view &payload) {
+      if (session->phone) {
+        session->phone->camera(payload);
+      }
+    });
+#endif
 
     server->map(packetTypes[IDX_INPUT_DATA], [&](session_t *session, const std::string_view &payload) {
       BOOST_LOG(debug) << "type [IDX_INPUT_DATA]"sv;
