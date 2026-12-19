@@ -11,7 +11,8 @@ run=${1:?run id}
 tag=${2:?tag, like 2026.914.233613-htpc2}
 repo=jsphgei-dot/sunshine-htpc
 key=${HTPC_SIGNING_KEY:-$HOME/.ssh/azahar-htpc-signing}
-builder=${HTPC_RUNNER:-build-pc}
+# The PC the runner is on as an SSH target, kept out of this public repo
+builder=${HTPC_RUNNER:-$(cat ~/.config/sunshine-htpc/runner 2>/dev/null || true)}
 workspace=/home/runner/actions-runner/_work/sunshine-htpc/sunshine-htpc/artifacts
 [ -f "$key" ] || { echo "no signing key at $key" >&2; exit 1; }
 work=$(mktemp -d)
