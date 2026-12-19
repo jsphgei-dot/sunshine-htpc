@@ -83,16 +83,14 @@ jobs:
             libxtst-dev
 
       - name: Build latest libva
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         timeout-minutes: 10
         run: |
-          tag=$(gh release view --repo=intel/libva --json tagName -q .tagName)
+          tag=$(basename "$(curl -fsSLo /dev/null -w '%{url_effective}' https://github.com/intel/libva/releases/latest)")
           marker="$HOME/.cache/htpc-libva-$tag"
           [ -f "$marker" ] && { echo "libva $tag already built"; exit 0; }
           dir=$(mktemp -d) && cd "$dir"
-          gh release download "$tag" --archive=tar.gz --repo=intel/libva
-          tar xzf libva-*.tar.gz && rm libva-*.tar.gz
+          curl -fsSLo libva.tar.gz "https://github.com/intel/libva/archive/refs/tags/$tag.tar.gz"
+          tar xzf libva.tar.gz && rm libva.tar.gz
           cd libva-*
           ./autogen.sh --prefix=/usr --libdir="/usr/lib/${M_ARCH}-linux-gnu" \
             --enable-drm \
