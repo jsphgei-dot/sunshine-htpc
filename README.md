@@ -29,6 +29,9 @@ screen to a phone with Moonlight, used by the [HTPC suite](https://github.com/js
 
 ## Releases
 
+The `htpc upstream check` workflow runs daily and opens an issue when upstream Sunshine has a newer release than the
+one the newest htpc release is built on. Merging and releasing it stay by hand.
+
 Run the `htpc AppImage` workflow (`runner=windows` builds on the build-pc runner, `runner=hosted` on GitHub's Ubuntu
 22.04), then `scripts/htpc_release.sh <run id> <tag>`. It signs the AppImage with the suite's build key under the
 `sunshine-htpc` namespace and publishes it with its `.sig`. When the runner built it but couldn't upload it, the script

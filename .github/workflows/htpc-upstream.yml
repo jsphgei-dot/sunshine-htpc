@@ -1,0 +1,31 @@
+---
+# Opens an issue when upstream Sunshine has a release newer than the one the newest htpc release is built on
+name: htpc upstream check
+permissions: {}
+
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Compare with upstream
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          upstream=$(gh api repos/LizardByte/Sunshine/releases/latest --jq .tag_name)
+          upstream=${upstream#v}
+          ours=$(gh api "repos/$REPO/releases/latest" --jq .tag_name)
+          ours=${ours%-htpc*}
+          echo "upstream $upstream, htpc built on $ours"
+          [ "$upstream" != "$ours" ] || exit 0
+          title="Sunshine $upstream is out"
+          open=$(gh issue list -R "$REPO" --state open --search "\"$title\" in:title" --json number --jq length)
+          [ "$open" = 0 ] || exit 0
+          gh issue create -R "$REPO" --title "$title" --body "Upstream released [Sunshine $upstream](https://github.com/LizardByte/Sunshine/releases/tag/v$upstream). The newest htpc release is built on $ours. Merge it into \`htpc\`, build with the \`htpc AppImage\` workflow and release with \`scripts/htpc_release.sh\`."
