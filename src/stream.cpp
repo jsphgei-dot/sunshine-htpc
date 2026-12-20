@@ -1212,7 +1212,6 @@ namespace stream {
       session->video.invalidate_ref_frames_events->raise(std::make_pair(firstFrame, lastFrame));
     });
 
-#ifdef __linux__
     server->map(phone_media::PTYPE_SOURCES, [](session_t *session, const std::string_view &payload) {
       if (payload.empty()) {
         return;
@@ -1220,7 +1219,7 @@ namespace stream {
       BOOST_LOG(info) << "The phone offers its sources: "sv << util::hex((std::uint8_t) payload[0]).to_string_view();
       // The old devices close first, since a new announcement reopens the same ones
       session->phone.reset();
-      session->phone = phone_media::open(payload[0], [queue = session->control.feedback_queue](std::uint8_t sensor, bool on) {
+      session->phone = std::make_unique<phone_media::devices_t>(payload[0], [queue = session->control.feedback_queue](std::uint8_t sensor, bool on) {
         BOOST_LOG(info) << "Turning phone source "sv << (int) sensor << (on ? " on"sv : " off"sv);
         queue->raise(platf::gamepad_feedback_msg_t::make_motion_event_state(phone_media::CONTROLLER, sensor, on));
       });
@@ -1237,7 +1236,6 @@ namespace stream {
         session->phone->camera(payload);
       }
     });
-#endif
 
     server->map(packetTypes[IDX_INPUT_DATA], [&](session_t *session, const std::string_view &payload) {
       BOOST_LOG(debug) << "type [IDX_INPUT_DATA]"sv;

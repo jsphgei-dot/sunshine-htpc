@@ -5,6 +5,10 @@
  * moonlight-htpc says which sources the user allows, the PC asks for the ones in use, and the phone then sends them
  * over the encrypted control stream. The PC asks with the set motion event message, with a controller number no gamepad
  * has, so other clients ignore it.
+ *
+ * Programs on this PC, such as the patched Azahar, take a source over TCP on 127.0.0.1. They send its sensor number, then
+ * get a little endian 32 bit size and that many bytes for each 640x480 JPEG or each 20 ms of 48 kHz mono 16 bit sound.
+ * A source is on only while a program is connected for it.
  */
 #pragma once
 
@@ -12,6 +16,8 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <span>
+#include <string>
 #include <string_view>
 
 namespace phone_media {
@@ -25,25 +31,27 @@ namespace phone_media {
   constexpr std::uint8_t CAMERA_FRONT = 0x11;  ///< Sensor number of the front camera.
   constexpr std::uint8_t CAMERA_BACK = 0x12;  ///< Sensor number of the back camera.
 
+  constexpr std::uint16_t LINK_PORT = 47995;  ///< Where programs on this PC take a source. Azahar's phone_link.cpp has the same number.
+
   /**
-   * @brief The PC's side of one phone's microphone and cameras. Closing it ends their threads.
+   * @brief Where decoded sound plays, whose other end is a microphone games record.
    */
-  class devices_t {
+  class sink_t {
   public:
-    virtual ~devices_t() = default;
+    virtual ~sink_t() = default;
 
     /**
-     * @brief Play one Opus frame into the microphone's sink. Never blocks.
-     * @param opus The encoded frame.
+     * @brief Play one frame. Never blocks.
+     * @param samples 48 kHz mono 16 bit samples.
      */
-    virtual void microphone(std::string_view opus) = 0;
-
-    /**
-     * @brief Show one picture on a camera's device.
-     * @param payload The sensor number, then the JPEG.
-     */
-    virtual void camera(std::string_view payload) = 0;
+    virtual void play(std::span<const std::int16_t> samples) = 0;
   };
+
+  /**
+   * @brief Open a sound sink by name, or nothing when it isn't there. Only Linux has these.
+   * @param name The sink's name.
+   */
+  std::unique_ptr<sink_t> open_sink(const std::string &name);
 
   /**
    * @brief Turns a source on the phone on or off. Called from any thread.
@@ -51,9 +59,31 @@ namespace phone_media {
   using request_t = std::function<void(std::uint8_t sensor, bool on)>;
 
   /**
-   * @brief Open the devices named in the config for the sources the phone allows.
-   * @param sources One bit for each source, as in PTYPE_SOURCES.
-   * @param request Called when the PC wants a source on or off.
+   * @brief The PC's side of one phone's microphone and cameras. Closing it ends their thread.
    */
-  std::unique_ptr<devices_t> open(std::uint8_t sources, request_t request);
+  class devices_t {
+  public:
+    /**
+     * @param sources One bit for each source the phone allows, as in PTYPE_SOURCES.
+     * @param request Called when the PC wants a source on or off.
+     */
+    devices_t(std::uint8_t sources, request_t request);
+    ~devices_t();
+
+    /**
+     * @brief Take one Opus frame from the phone's microphone. Never blocks.
+     * @param opus The encoded frame.
+     */
+    void microphone(std::string_view opus);
+
+    /**
+     * @brief Take one picture from a camera. Never blocks.
+     * @param payload The sensor number, then the JPEG.
+     */
+    void camera(std::string_view payload);
+
+  private:
+    struct impl_t;
+    std::unique_ptr<impl_t> impl;
+  };
 }  // namespace phone_media

@@ -139,8 +139,6 @@ namespace config {
     std::string output_name;  ///< Display output name selected in configuration.
     bool capture_cursor;  ///< Whether the captured picture includes the mouse pointer (KWin capture on Linux, every capture on Windows).
     std::string screen_orientation;  ///< portrait or landscape, told to clients so they can stream in that shape (htpc).
-    std::string phone_camera_front;  ///< v4l2loopback device for the phone's front camera, empty for none (htpc).
-    std::string phone_camera_back;  ///< v4l2loopback device for the phone's back camera, empty for none (htpc).
 
     /**
      * @brief Display-device integration settings.
@@ -283,6 +281,9 @@ namespace config {
     std::string file_state;  ///< Path to the persisted Sunshine state file.
 
     std::string external_ip;  ///< External address advertised to clients when configured.
+
+    std::string hotspot_file;  ///< JSON file with the ssid and password of this PC's own WiFi network, told to paired clients (htpc).
+    std::string hotspot_address;  ///< Address of this PC on that network (htpc).
   };
 
   /**
@@ -306,6 +307,7 @@ namespace config {
     bool key_rightalt_to_key_win;  ///< Map the client Right Alt key to the Windows key.
     bool mouse;  ///< Enable mouse input from clients.
     bool controller;  ///< Enable controller input from clients.
+    int phone_motion_port;  ///< UDP port where emulators read the client's motion, 0 for none (htpc).
 
     bool always_send_scancodes;  ///< Always send keyboard scancodes when available.
 

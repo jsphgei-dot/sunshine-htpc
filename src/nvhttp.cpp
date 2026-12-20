@@ -1240,6 +1240,22 @@ namespace nvhttp {
     // For HTTP requests, use a placeholder MAC address that Moonlight knows to ignore.
     if constexpr (std::is_same_v<SunshineHTTPS, T>) {
       tree.put("root.mac", platf::get_mac_address(net::addr_to_normalized_string(local_endpoint.address())));
+
+      // htpc: this PC's own WiFi network, for paired clients only since it carries the password. Read on each request,
+      // as the file can be written after Sunshine starts, and kept out of the config, which is logged
+      if (!config::nvhttp.hotspot_file.empty() && !config::nvhttp.hotspot_address.empty()) {
+        try {
+          pt::ptree hotspot;
+          pt::read_json(config::nvhttp.hotspot_file, hotspot);
+          const auto ssid = hotspot.get<std::string>("ssid");
+          const auto password = hotspot.get<std::string>("password");
+          tree.put("root.HotspotSsid", ssid);
+          tree.put("root.HotspotPassphrase", password);
+          tree.put("root.HotspotAddress", config::nvhttp.hotspot_address);
+        } catch (const pt::ptree_error &) {
+          BOOST_LOG(debug) << "No WiFi network to tell clients in "sv << config::nvhttp.hotspot_file;
+        }
+      }
     } else {
       tree.put("root.mac", "00:00:00:00:00:00");
     }

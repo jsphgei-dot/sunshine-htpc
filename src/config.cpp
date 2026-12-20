@@ -786,8 +786,6 @@ namespace config {
     {},  // output_name
     false,  // capture_cursor (htpc: a phone used as a touchscreen has no use for the pointer)
     {},  // screen_orientation
-    {},  // phone_camera_front
-    {},  // phone_camera_back
 
     {
       video_t::dd_t::config_option_e::disabled,  // configuration_option
@@ -844,6 +842,8 @@ namespace config {
     platf::get_host_name(),  // sunshine_name,
     "sunshine_state.json"s,  // file_state
     {},  // external_ip
+    {},  // hotspot_file
+    {},  // hotspot_address
   };
 
   /**
@@ -873,6 +873,7 @@ namespace config {
     false,  // key_rightalt_to_key_win
     true,  // mouse enabled
     true,  // controller enabled
+    0,  // phone_motion_port
     true,  // always send scancodes
     true,  // high resolution scrolling
     true,  // native pen/touch support
@@ -1709,8 +1710,6 @@ namespace config {
     string_f(vars, "output_name", video.output_name);
     bool_f(vars, "capture_cursor", video.capture_cursor);
     string_restricted_f(vars, "screen_orientation", video.screen_orientation, {"portrait"sv, "landscape"sv});
-    string_f(vars, "phone_camera_front", video.phone_camera_front);
-    string_f(vars, "phone_camera_back", video.phone_camera_back);
 
     generic_f(vars, "dd_configuration_option", video.dd.configuration_option, dd::config_option_from_view);
     generic_f(vars, "dd_resolution_option", video.dd.resolution_option, dd::resolution_option_from_view);
@@ -1747,6 +1746,8 @@ namespace config {
     path_f(vars, "credentials_file", config::sunshine.credentials_file);
 
     string_f(vars, "external_ip", nvhttp.external_ip);
+    string_f(vars, "hotspot_file", nvhttp.hotspot_file);
+    string_f(vars, "hotspot_address", nvhttp.hotspot_address);
     list_prep_cmd_f(vars, "global_prep_cmd", config::sunshine.prep_cmds);
 
     string_f(vars, "audio_sink", audio.sink);
@@ -1858,6 +1859,7 @@ namespace config {
     bool_f(vars, "mouse", input.mouse);
     bool_f(vars, "keyboard", input.keyboard);
     bool_f(vars, "controller", input.controller);
+    int_between_f(vars, "phone_motion_port", input.phone_motion_port, {0, 65535});
 
     bool_f(vars, "always_send_scancodes", input.always_send_scancodes);
 

@@ -32,6 +32,7 @@ extern "C" {
 #include "globals.h"
 #include "input.h"
 #include "logging.h"
+#include "phone_motion.h"
 #include "platform/common.h"
 #include "platform/virtualhid_input.h"
 #include "thread_pool.h"
@@ -1495,6 +1496,11 @@ namespace input {
    * @param packet The controller motion packet.
    */
   void passthrough(std::shared_ptr<input_t> &input, PSS_CONTROLLER_MOTION_PACKET packet) {
+    // htpc: emulators get the first controller's motion from this server, with no virtual controller
+    if (config::input.phone_motion_port && packet->controllerNumber == 0) {
+      phone_motion::reading(packet->motionType, from_netfloat(packet->x), from_netfloat(packet->y), from_netfloat(packet->z));
+    }
+
     if (!config::input.controller) {
       return;
     }
@@ -2266,6 +2272,7 @@ namespace input {
         state.inputs.swap(inputs);
       }
       destroy_gamepads(inputs);
+      phone_motion::stop();
       platf_input.reset();
     }
   };
@@ -2308,6 +2315,7 @@ namespace input {
    */
   std::shared_ptr<input_t> alloc(safe::mail_t mail, std::string session_id) {
     std::shared_ptr<input_t> input;
+    auto feedback_queue = mail->queue<platf::gamepad_feedback_msg_t>(mail::gamepad_feedback);
     bool resumed = false;
     {
       auto &state = retained_input_state();
@@ -2319,7 +2327,7 @@ namespace input {
       } else {
         input = std::make_shared<input_t>(
           mail->event<input::touch_port_t>(mail::touch_port),
-          mail->queue<platf::gamepad_feedback_msg_t>(mail::gamepad_feedback)
+          feedback_queue
         );
         state.inputs.try_emplace(std::move(session_id), input);
       }
@@ -2328,6 +2336,14 @@ namespace input {
     if (resumed) {
       dispatch_input_task([input, mail = std::move(mail)]() {
         rebind_input(input, mail);
+      });
+    }
+
+    if (config::input.phone_motion_port) {
+      dispatch_input_task([queue = std::move(feedback_queue)]() {
+        phone_motion::serve((std::uint16_t) config::input.phone_motion_port, [queue](std::uint8_t type, std::uint16_t rate) {
+          queue->raise(platf::gamepad_feedback_msg_t::make_motion_event_state(0, type, rate));
+        });
       });
     }
 

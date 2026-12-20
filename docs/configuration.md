@@ -1036,46 +1036,6 @@ supported on the current platform.
     </tr>
 </table>
 
-### phone_camera_front
-
-<table>
-    <tr>
-        <td>Description</td>
-        <td colspan="2">
-            The v4l2loopback device that shows the front camera of a phone running moonlight-htpc, as 640x480 MJPEG.
-            The phone's camera is on only while a program reads the device. Linux only. (htpc fork)
-        </td>
-    </tr>
-    <tr>
-        <td>Default</td>
-        <td colspan="2">unset</td>
-    </tr>
-    <tr>
-        <td>Example</td>
-        <td colspan="2">@code{}phone_camera_front = /dev/video10@endcode</td>
-    </tr>
-</table>
-
-### phone_camera_back
-
-<table>
-    <tr>
-        <td>Description</td>
-        <td colspan="2">
-            The v4l2loopback device that shows the back camera of a phone running moonlight-htpc, as `phone_camera_front`
-            does for the front one. Linux only. (htpc fork)
-        </td>
-    </tr>
-    <tr>
-        <td>Default</td>
-        <td colspan="2">unset</td>
-    </tr>
-    <tr>
-        <td>Example</td>
-        <td colspan="2">@code{}phone_camera_back = /dev/video11@endcode</td>
-    </tr>
-</table>
-
 ### output_name
 
 <table>
@@ -1806,6 +1766,66 @@ supported on the current platform.
         <td colspan="2">@code{}
             external_ip = 123.456.789.12
             @endcode</td>
+    </tr>
+</table>
+
+### phone_motion_port
+
+<table>
+    <tr>
+        <td>Description</td>
+        <td colspan="2">
+            The UDP port on 127.0.0.1 where emulators such as Azahar and Cemu read the motion of the client's first
+            controller, as from a cemuhook (DSU) motion server. Works with `controller` disabled too. 0 turns it off.
+            (htpc fork)
+        </td>
+    </tr>
+    <tr>
+        <td>Default</td>
+        <td colspan="2">@code{}0@endcode</td>
+    </tr>
+    <tr>
+        <td>Example</td>
+        <td colspan="2">@code{}phone_motion_port = 26760@endcode</td>
+    </tr>
+</table>
+
+### hotspot_file
+
+<table>
+    <tr>
+        <td>Description</td>
+        <td colspan="2">
+            A JSON file with the `ssid` and `password` of this PC's own WiFi network. Paired clients get them in the server
+            info over HTTPS, so moonlight-htpc can join that network by itself. Needs `hotspot_address` too. (htpc fork)
+        </td>
+    </tr>
+    <tr>
+        <td>Default</td>
+        <td colspan="2">unset</td>
+    </tr>
+    <tr>
+        <td>Example</td>
+        <td colspan="2">@code{}hotspot_file = /home/user/hotspot.json@endcode</td>
+    </tr>
+</table>
+
+### hotspot_address
+
+<table>
+    <tr>
+        <td>Description</td>
+        <td colspan="2">
+            The address of this PC on the network in `hotspot_file`. (htpc fork)
+        </td>
+    </tr>
+    <tr>
+        <td>Default</td>
+        <td colspan="2">unset</td>
+    </tr>
+    <tr>
+        <td>Example</td>
+        <td colspan="2">@code{}hotspot_address = 10.42.0.1@endcode</td>
     </tr>
 </table>
 
