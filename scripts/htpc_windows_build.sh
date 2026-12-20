@@ -20,6 +20,10 @@ config=${SUNSHINE_BUILDER_CONFIG:-${XDG_CONFIG_HOME:-$HOME/.config}/sunshine-htp
 repo=https://github.com/jsphgei-dot/sunshine-htpc.git
 
 read -r target folder < "$config" 2>/dev/null || { echo "no builder in $config" >&2; exit 2; }
+# Builds on one PC take turns: a second one started from this PC waits here and starts when the first ends
+mkdir -p "${XDG_CACHE_HOME:-$HOME/.cache}/htpc-build-locks"
+exec 8>"${XDG_CACHE_HOME:-$HOME/.cache}/htpc-build-locks/${target#*@}.lock"
+flock -n 8 || { echo "waiting for the build already running on ${target#*@}"; flock 8; }
 # The folder as MSYS2 writes it: F:\htpc-builder becomes /f/htpc-builder
 drive=${folder%%:*}
 root="/${drive,,}$(printf '%s' "${folder#*:}" | tr '\\' /)"
@@ -97,7 +101,12 @@ cmake -B build -G Ninja -S . -DBUILD_TESTS=OFF -DBUILD_DOCS=OFF -DCMAKE_BUILD_TY
     -DSUNSHINE_ASSETS_DIR=assets -DSUNSHINE_PUBLISHER_NAME=jsphgei-dot \
     -DSUNSHINE_PUBLISHER_WEBSITE=https://github.com/jsphgei-dot/sunshine-htpc \
     -DSUNSHINE_PUBLISHER_ISSUE_URL=https://github.com/jsphgei-dot/sunshine-htpc/issues >/dev/null
-ninja -C build -j "\$(nproc)"
+# A compile job can need 1.5 GB, so a busy PC gets fewer of them than it has cores
+jobs=\$((\$(sed -n 's/^MemFree: *\([0-9]*\).*/\1/p' /proc/meminfo) / 1572864))
+[ "\$jobs" -ge 1 ] || jobs=1
+[ "\$jobs" -le "\$(nproc)" ] || jobs=\$(nproc)
+echo "building with \$jobs jobs"
+ninja -C build -j "\$jobs"
 cd build
 rm -rf cpack_artifacts
 cpack -G ZIP >/dev/null
