@@ -11,10 +11,15 @@
 #include <filesystem>
 #include <format>
 #include <mutex>
+#include <random>
 #include <string>
+#include <thread>
 #include <utility>
 
 // lib includes
+#include <boost/algorithm/string/join.hpp>
+#include <boost/asio/ip/host_name.hpp>
+#include <boost/asio/ip/udp.hpp>
 #include <boost/asio/ssl/context.hpp>
 #include <boost/asio/ssl/context_base.hpp>
 #include <boost/property_tree/json_parser.hpp>
@@ -450,6 +455,10 @@ namespace nvhttp {
     named_cert.uuid = uuid_util::uuid_t::generate().string();
 
     std::lock_guard lock {client_auth_mutex()};
+    // A client pairing again replaces its older entry with the same certificate
+    std::erase_if(client_root.named_devices, [&](const named_cert_t &existing) {
+      return canonical_certificate_pem(existing.cert) == named_cert.cert;
+    });
     client_root.named_devices.emplace_back(std::move(named_cert));
     rebuild_client_cert_chain();
 
@@ -635,6 +644,78 @@ namespace nvhttp {
   void expire_pair_sessions(const std::chrono::steady_clock::time_point now) {
     std::scoped_lock lock {map_id_sess_mutex()};
     expire_pair_sessions_unlocked(now);
+  }
+
+  // htpc: the one time PIN behind the pairing QR code, answered for a client pairing from the code while it lasts
+  constexpr auto QR_PIN_LIFETIME = 3min;
+  constexpr std::string_view QR_PAIR_PAGE = "https://jsphgei-dot.github.io/moonlight-htpc/pair/"sv;
+  std::mutex qr_pin_mutex;
+  std::string qr_pin;
+  std::chrono::steady_clock::time_point qr_pin_expires_at;
+
+  std::string armed_qr_pin() {
+    std::scoped_lock lock {qr_pin_mutex};
+    return std::chrono::steady_clock::now() < qr_pin_expires_at ? qr_pin : std::string {};
+  }
+
+  /**
+   * @brief The addresses a phone can reach this PC at: the home network's, then Tailscale's (100.64.0.0/10).
+   */
+  std::vector<std::string> phone_addresses() {
+    namespace ip = boost::asio::ip;
+    std::vector<std::string> found;
+    boost::asio::io_context context;
+    boost::system::error_code error;
+    ip::udp::socket probe {context};
+    probe.open(ip::udp::v4(), error);
+    probe.connect({ip::make_address_v4("192.0.2.1"), 9}, error);
+    if (const auto local = probe.local_endpoint(error); !error) {
+      found.push_back(local.address().to_string());
+    }
+    const auto tailscale = ip::make_network_v4("100.64.0.0/10");
+    ip::udp::resolver resolver {context};
+    for (const auto &entry : resolver.resolve(ip::udp::v4(), ip::host_name(), "", error)) {
+      const auto address = entry.endpoint().address().to_v4();
+      if (ip::network_v4(address, 32).is_subnet_of(tailscale) && std::ranges::find(found, address.to_string()) == found.end()) {
+        found.push_back(address.to_string());
+      }
+    }
+    return found;
+  }
+
+  std::string qr_pair_link() {
+    std::string pin;
+    {
+      std::scoped_lock lock {qr_pin_mutex};
+      const auto now = std::chrono::steady_clock::now();
+      if (qr_pin.empty() || now >= qr_pin_expires_at) {
+        std::random_device random;
+        qr_pin = std::format("{:04d}", std::uniform_int_distribution {0, 9999}(random));
+      }
+      qr_pin_expires_at = now + QR_PIN_LIFETIME;
+      pin = qr_pin;
+    }
+
+    const auto addresses = phone_addresses();
+    auto certificate = crypto::x509(conf_intern.servercert);
+    std::array<unsigned char, EVP_MAX_MD_SIZE> digest {};
+    unsigned int digest_size = 0;
+    if (addresses.empty() || !certificate || !X509_digest(certificate.get(), EVP_sha256(), digest.data(), &digest_size)) {
+      return {};
+    }
+
+    auto link = std::format("{}#a={}&p={}&f={}&n={}", QR_PAIR_PAGE, http::url_escape(boost::algorithm::join(addresses, ",")), pin, util::hex_vec(digest.begin(), digest.begin() + digest_size), http::url_escape(config::nvhttp.sunshine_name));
+    // The PC's own WiFi network, which Moonlight HTPC joins and pairs through when it is up
+    if (!config::nvhttp.hotspot_file.empty() && !config::nvhttp.hotspot_address.empty()) {
+      try {
+        pt::ptree hotspot;
+        pt::read_json(config::nvhttp.hotspot_file, hotspot);
+        link += std::format("&w={}&k={}&h={}", http::url_escape(hotspot.get<std::string>("ssid")), http::url_escape(hotspot.get<std::string>("password")), http::url_escape(config::nvhttp.hotspot_address));
+      } catch (const pt::ptree_error &error) {
+        BOOST_LOG(warning) << "Couldn't read hotspot_file for the pairing code: " << error.what();
+      }
+    }
+    return link;
   }
 
   std::vector<pending_pairing_t> get_pending_pairings() {
@@ -1003,6 +1084,15 @@ namespace nvhttp {
     }
 
     if (!pin_stdin) {
+      if (auto armed = get_arg(args, "htpcqr", "") == "1" ? armed_qr_pin() : std::string {}; !armed.empty()) {
+        std::thread([pairing_id, armed]() {
+          if (pin(pairing_id, armed, "Phone")) {
+            std::scoped_lock lock {qr_pin_mutex};
+            qr_pin.clear();
+          }
+        }).detach();
+        return true;
+      }
 #if defined SUNSHINE_TRAY && SUNSHINE_TRAY >= 1
       system_tray::update_tray_require_pin();
 #endif
@@ -1232,8 +1322,8 @@ namespace nvhttp {
     tree.put("root.MaxLumaPixelsHEVC", video::active_hevc_mode > 1 ? "1869449984" : "0");
 
     // htpc: the shape of the streamed screen, so a client such as moonlight-htpc can stream a portrait screen in portrait
-    if (!config::video.screen_orientation.empty()) {
-      tree.put("root.ScreenOrientation", config::video.screen_orientation);
+    if (const auto orientation = config::video.screen_orientation.empty() ? video::captured_orientation() : config::video.screen_orientation; !orientation.empty()) {
+      tree.put("root.ScreenOrientation", orientation);
     }
 
     // Only include the MAC address for requests sent from paired clients over HTTPS.

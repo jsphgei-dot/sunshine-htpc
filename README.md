@@ -6,26 +6,63 @@ screen to a phone with Moonlight, used by the [HTPC suite](https://github.com/js
 
 ## Changes from Sunshine
 
-* **Capture without the pointer:** a `capture_cursor` setting. With `capture_cursor = disabled`, the KWin capture on
+* **Capture without the pointer:** a `capture_cursor` setting, on by default. With `capture_cursor = disabled`, the KWin capture on
   Linux and every capture on Windows leave the mouse pointer out of the stream, so a touch client sees no cursor.
-* **Defaults for a phone touchscreen,** so it needs no setup: the KWin capture on Linux (`capture = kwin`, no prompt for a
-  program outside a sandbox), no pointer (`capture_cursor = disabled`), no sound (`stream_audio = disabled`, the TV
-  keeps it) and H.264 only (`hevc_mode = 1`, `av1_mode = 1`). Set any of them in `sunshine.conf` to change it.
+* **Pair a phone by QR code:** the PIN page shows a QR code with a one time PIN. Scanning it with a phone's camera opens
+  [moonlight-htpc](https://github.com/jsphgei-dot/moonlight-htpc), which adds this PC, checks its certificate and pairs,
+  and Sunshine answers that pairing itself. Programs on the PC get the same link from `/api/pair-link` with no sign in.
+  Pairing a client again replaces its older entry instead of leaving two that refuse its streams.
+* **Touch lands on the streamed screen:** with the KWin capture, Sunshine's touchscreen is kept on the screen it
+  captures, so a phone used as a touchscreen taps where it shows.
+* **VAAPI from the system's drivers:** the AppImage finds the system's VAAPI drivers, and VAAPI is tried before Vulkan,
+  whose stream showed only black on phones from AMD graphics.
 * **The phone's microphone and cameras:** a phone running
   [moonlight-htpc](https://github.com/jsphgei-dot/moonlight-htpc) sends its microphone and cameras over the encrypted
   control stream, as the gamepads do. Programs on the PC read them from `127.0.0.1:47995` (the patched Azahar in
   [azahar-htpc](https://github.com/jsphgei-dot/azahar-htpc) does), with no camera driver, on Linux and Windows.
-  `phone_microphone` also plays the microphone into a sink on Linux. A camera is on only while a program reads it.
+  On Linux `phone_microphone` names a sink Sunshine makes while it runs, with a microphone called Phone microphone that
+  records it, and plays the phone's microphone into it. A camera is on only while a program reads it.
 * **The phone's motion for emulators:** `phone_motion_port` (such as `26760`) serves the first controller's motion as a
   cemuhook (DSU) server on `127.0.0.1`, which Azahar, Cemu and Dolphin read, so a phone's tilt reaches them without a
   virtual controller.
-* **The PC's own WiFi network:** `hotspot_file` (a JSON file with `ssid` and `password`) and `hotspot_address` tell
-  paired clients the network the PC runs for them, so moonlight-htpc joins it without a new pairing.
-* **Tell the client the screen's shape:** a `screen_orientation` setting (`portrait` or `landscape`), sent in the server
-  info as `ScreenOrientation`. [moonlight-htpc](https://github.com/jsphgei-dot/moonlight-htpc) streams in portrait when
-  it says `portrait`, for a phone showing both of a DS or 3DS game's screens.
+* **The PC's own WiFi network:** `hotspot_file` and `hotspot_address` tell paired clients a WiFi network the PC runs for
+  them, and the pairing QR code carries it too, so moonlight-htpc joins it without a new pairing. Sunshine doesn't run
+  the network; see [The PC's own WiFi network](#the-pcs-own-wifi-network) for what to give it.
+* **Tell the client the screen's shape:** the server info says `ScreenOrientation` is `portrait` when the captured screen
+    is taller than wide, or what `screen_orientation` (`portrait` or `landscape`) sets.
+  [moonlight-htpc](https://github.com/jsphgei-dot/moonlight-htpc) streams in portrait when it says `portrait`, for a
+  phone showing both of a DS or 3DS game's screens.
 * **Choose a Windows screen by its name:** `output_name` also takes the Windows display name, such as `\\.\DISPLAY2`,
   which a launcher placing a game window knows, not only the device id Sunshine works out.
+
+## Settings for a phone touchscreen
+
+The defaults are upstream's. For a phone used as a game's touchscreen, these work well in `sunshine.conf`:
+
+```
+capture = kwin            # Linux: KWin's capture, with no prompt for a program outside a sandbox
+output_name = eDP-1       # the screen to stream
+capture_cursor = disabled # no pointer in the stream
+stream_audio = disabled   # the PC keeps the sound
+hevc_mode = 1             # H.264 only, the quickest to start and decode on a phone
+av1_mode = 1
+```
+
+## The PC's own WiFi network
+
+Through a home router, touching the phone can stall the video, while a network straight from the PC stays smooth.
+Sunshine doesn't run that network, since that takes root and a WiFi interface of its own. Run it with any hotspot
+tool (NetworkManager's `nmcli device wifi hotspot`, `hostapd`, or Windows' Mobile hotspot), then tell Sunshine about it:
+
+```
+hotspot_file = /home/user/.config/sunshine/hotspot.json
+hotspot_address = 10.42.0.1
+```
+
+`hotspot.json` holds `{"ssid": "...", "password": "..."}`, and `hotspot_address` is the PC's address on that network
+(`10.42.0.1` for NetworkManager, `192.168.137.1` for Windows' Mobile hotspot). Sunshine reads the file on each request,
+so it can be written after Sunshine starts. Paired moonlight-htpc clients learn it from the server info over HTTPS, and
+new ones from the pairing QR code, and join it when the PC is selected while it is up.
 
 ## Releases
 

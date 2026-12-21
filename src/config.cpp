@@ -717,8 +717,8 @@ namespace config {
   video_t video {
     28,  // qp
 
-    1,  // hevc_mode (htpc: H.264 only, the quickest to start and decode on a phone)
-    1,  // av1_mode (htpc: H.264 only)
+    0,  // hevc_mode
+    0,  // av1_mode
 
     2,  // min_threads
     {
@@ -776,15 +776,11 @@ namespace config {
       2,  // vk.rc_mode (default: cbr)
     },
 
-#ifdef __linux__
-    "kwin"s,  // capture (htpc: KWin's capture needs no prompt for a program outside a sandbox)
-#else
     {},  // capture
-#endif
     {},  // encoder
     {},  // adapter_name
     {},  // output_name
-    false,  // capture_cursor (htpc: a phone used as a touchscreen has no use for the pointer)
+    true,  // capture_cursor
     {},  // screen_orientation
 
     {
@@ -810,7 +806,7 @@ namespace config {
   audio_t audio {
     {},  // audio_sink
     {},  // virtual_sink
-    false,  // stream audio (htpc: the TV keeps the sound)
+    true,  // stream audio
     true,  // install_steam_drivers
     {},  // phone_microphone
   };

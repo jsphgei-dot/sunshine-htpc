@@ -65,6 +65,11 @@ namespace video {
   int select_h264_profile(std::string_view encoder_name, const config_t &config, int amd_coder);
 
   /**
+   * @brief Portrait when the display captured last is taller than wide, otherwise empty (htpc).
+   */
+  std::string captured_orientation();
+
+  /**
    * @brief Map an FFmpeg hardware device type to Sunshine's memory type.
    *
    * @param type FFmpeg hardware device type reported by the encoder backend.

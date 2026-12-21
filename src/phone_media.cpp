@@ -236,5 +236,9 @@ namespace phone_media {
   std::unique_ptr<sink_t> open_sink(const std::string &) {
     return nullptr;
   }
+
+  std::unique_ptr<platf::deinit_t> add_microphone(const std::string &) {
+    return nullptr;
+  }
 #endif
 }  // namespace phone_media

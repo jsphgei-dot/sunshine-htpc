@@ -1456,10 +1456,10 @@ namespace video {
     &mediafoundation,
 #endif
 #if defined(__linux__) || defined(linux) || defined(__linux) || defined(__FreeBSD__)
+    &vaapi,
   #ifdef SUNSHINE_BUILD_VULKAN
     &vulkan,
   #endif
-    &vaapi,
 #endif
 #ifdef __APPLE__
     &videotoolbox,
@@ -1472,6 +1472,20 @@ namespace video {
   int active_av1_mode;  ///< AV1 mode selected by the most recent encoder probe.
   bool last_encoder_probe_supported_ref_frames_invalidation = false;  ///< Whether the last probe found reference-frame invalidation support.
   std::array<bool, 3> last_encoder_probe_supported_yuv444_for_codec = {};  ///< YUV444 support discovered for each probed codec.
+
+  std::atomic<int> captured_width {0};  ///< Width of the display captured last, 0 before any capture (htpc).
+  std::atomic<int> captured_height {0};  ///< Height of the display captured last, 0 before any capture (htpc).
+
+  void note_captured_shape(const std::shared_ptr<platf::display_t> &disp) {
+    if (disp) {
+      captured_width = disp->width;
+      captured_height = disp->height;
+    }
+  }
+
+  std::string captured_orientation() {
+    return captured_height > captured_width ? "portrait" : "";
+  }
 
   /**
    * @brief Recreate a display capture object after a capture failure.
@@ -1487,6 +1501,7 @@ namespace video {
       disp.reset();
       disp = platf::display(type, display_name, config);
       if (disp) {
+        note_captured_shape(disp);
         break;
       }
 
@@ -1595,6 +1610,7 @@ namespace video {
     if (!disp) {
       return;
     }
+    note_captured_shape(disp);
     display_wp = disp;
 
     constexpr auto capture_buffer_size = 12;

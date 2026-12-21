@@ -97,5 +97,15 @@ fi
 # https://github.com/LizardByte/Sunshine/issues/324
 mkdir -p ~/.config/sunshine
 
+# htpc: point the bundled libva at the system's VAAPI drivers, which the AppImage doesn't carry
+if [ -z "$LIBVA_DRIVERS_PATH" ]; then
+  for dri in /usr/lib64/dri /usr/lib/x86_64-linux-gnu/dri /usr/lib/dri /run/opengl-driver/lib/dri; do
+    if compgen -G "$dri/*_drv_video.so" >/dev/null; then
+      LIBVA_DRIVERS_PATH="${LIBVA_DRIVERS_PATH:+$LIBVA_DRIVERS_PATH:}$dri"
+    fi
+  done
+  [ -n "$LIBVA_DRIVERS_PATH" ] && export LIBVA_DRIVERS_PATH
+fi
+
 # run sunshine
 "$SUNSHINE_BIN_HERE" $@

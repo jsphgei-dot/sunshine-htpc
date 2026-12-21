@@ -20,6 +20,9 @@
 #include <string>
 #include <string_view>
 
+// local includes
+#include "platform/common.h"
+
 namespace phone_media {
   // moonlight-htpc's htpc_media.c and PhoneMedia.java have the same numbers
   constexpr std::uint16_t PTYPE_SOURCES = 0x5510;  ///< The sources the phone allows, one bit each: 1 << (sensor - MICROPHONE).
@@ -52,6 +55,12 @@ namespace phone_media {
    * @param name The sink's name.
    */
   std::unique_ptr<sink_t> open_sink(const std::string &name);
+
+  /**
+   * @brief Adds the sink named name and the "Phone microphone" that records it, until the result goes, unless the
+   * sink is there already. Empty on systems without one.
+   */
+  std::unique_ptr<platf::deinit_t> add_microphone(const std::string &name);
 
   /**
    * @brief Turns a source on the phone on or off. Called from any thread.

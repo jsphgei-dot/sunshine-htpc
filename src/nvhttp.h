@@ -230,6 +230,12 @@ namespace nvhttp {
   std::vector<pending_pairing_t> get_pending_pairings();
 
   /**
+   * @brief The link in the pairing QR code (htpc), with a one time PIN that answers a client pairing from the code for
+   * 3 minutes from the last call. Empty when this PC has no address or certificate.
+   */
+  std::string qr_pair_link();
+
+  /**
    * @brief Cancel a pairing request that is waiting for operator approval.
    *
    * @param pairing_id Unguessable approval identifier returned by @ref get_pending_pairings.

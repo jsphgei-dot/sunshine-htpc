@@ -903,8 +903,9 @@ supported on the current platform.
     <tr>
         <td>Description</td>
         <td colspan="2">
-            The PulseAudio or PipeWire sink that plays the microphone of a phone running moonlight-htpc. Make it a
-            null sink, so programs can record its monitor and nobody hears it. Linux only. (htpc fork)
+            The PulseAudio or PipeWire sink that plays the microphone of a phone running moonlight-htpc. When no sink
+            has this name, Sunshine makes it as a null sink nobody hears, with a microphone called Phone microphone
+            that records it, and removes both when it closes. Linux only. (htpc fork)
         </td>
     </tr>
     <tr>
@@ -1008,11 +1009,11 @@ supported on the current platform.
     </tr>
     <tr>
         <td>Default</td>
-        <td colspan="2">@code{}disabled@endcode (htpc fork)</td>
+        <td colspan="2">@code{}enabled@endcode</td>
     </tr>
     <tr>
         <td>Example</td>
-        <td colspan="2">@code{}capture_cursor = enabled@endcode</td>
+        <td colspan="2">@code{}capture_cursor = disabled@endcode</td>
     </tr>
 </table>
 
@@ -1023,7 +1024,8 @@ supported on the current platform.
         <td>Description</td>
         <td colspan="2">
             The shape of the streamed screen, sent to clients in the server info as `ScreenOrientation`. moonlight-htpc
-            streams in portrait when this says `portrait`. Leave it unset for clients to choose as usual. (htpc fork)
+            streams in portrait when this says `portrait`. Unset, it says `portrait` when the captured screen is taller
+            than wide, and nothing otherwise. (htpc fork)
         </td>
     </tr>
     <tr>
@@ -1797,7 +1799,10 @@ supported on the current platform.
         <td>Description</td>
         <td colspan="2">
             A JSON file with the `ssid` and `password` of this PC's own WiFi network. Paired clients get them in the server
-            info over HTTPS, so moonlight-htpc can join that network by itself. Needs `hotspot_address` too. (htpc fork)
+            info over HTTPS, and the pairing QR code carries them, so moonlight-htpc can join that network by itself.
+            Needs `hotspot_address` too. Sunshine doesn't run the network, and reads the file on each request, so a
+            script can write it after Sunshine starts. For example: `{"ssid": "My PC", "password": "at least 8 chars"}`.
+            (htpc fork)
         </td>
     </tr>
     <tr>

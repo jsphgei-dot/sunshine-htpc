@@ -1763,6 +1763,25 @@ namespace confighttp {
   }
 
   /**
+   * @brief The pairing QR code's link with its one time PIN (htpc). Programs on this PC need no login.
+   *
+   * @api_examples{/api/pair-link| GET| null}
+   */
+  void getPairLink(const resp_https_t &response, const req_https_t &request) {
+    const auto address = net::addr_to_normalized_string(request->remote_endpoint().address());
+    if (net::from_address(address) != net::PC && !authenticate(response, request)) {
+      return;
+    }
+
+    print_req(request);
+
+    nlohmann::json output_tree;
+    output_tree["link"] = nvhttp::qr_pair_link();
+    output_tree["status"] = !output_tree["link"].get<std::string>().empty();
+    send_response(response, output_tree);
+  }
+
+  /**
    * @brief Cancel a client pairing request that is waiting for PIN approval.
    * The body for the delete request should be JSON serialized in the following format:
    * @code{.json}
@@ -2370,6 +2389,7 @@ namespace confighttp {
     server.resource["^/api/covers/upload$"]["POST"] = uploadCover;
     server.resource["^/api/csrf-token$"]["GET"] = getCSRFToken;
     server.resource["^/api/password$"]["POST"] = savePassword;
+    server.resource["^/api/pair-link$"]["GET"] = getPairLink;
     server.resource["^/api/pin$"]["DELETE"] = cancelPairing;
     server.resource["^/api/pin$"]["GET"] = getPendingPairings;
     server.resource["^/api/pin$"]["POST"] = savePin;

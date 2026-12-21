@@ -21,6 +21,7 @@
 #include <thread>
 
 // lib includes
+#include <gio/gio.h>
 #include <lizardbyte/common/env.h>
 #include <pipewire/pipewire.h>
 #include <poll.h>
@@ -657,6 +658,48 @@ namespace kwin {
   };
 
   /**
+   * @brief Point every Sunshine touchscreen KWin knows at one output (htpc).
+   *
+   * @param output_name KWin output name the touchscreens should cover.
+   */
+  void map_touchscreens(GDBusConnection *bus, const std::string &output_name) {
+    auto *reply = g_dbus_connection_call_sync(bus, "org.kde.KWin", "/org/kde/KWin/InputDevice", "org.freedesktop.DBus.Properties", "Get", g_variant_new("(ss)", "org.kde.KWin.InputDeviceManager", "devicesSysNames"), G_VARIANT_TYPE("(v)"), G_DBUS_CALL_FLAGS_NONE, 1000, nullptr, nullptr);
+    if (!reply) {
+      return;
+    }
+    GVariant *boxed = nullptr;
+    g_variant_get(reply, "(v)", &boxed);
+    gsize count = 0;
+    const gchar **sys_names = g_variant_get_strv(boxed, &count);
+    for (gsize index = 0; index < count; ++index) {
+      const auto path = "/org/kde/KWin/InputDevice/"s + sys_names[index];
+      auto *properties = g_dbus_connection_call_sync(bus, "org.kde.KWin", path.c_str(), "org.freedesktop.DBus.Properties", "GetAll", g_variant_new("(s)", "org.kde.KWin.InputDevice"), G_VARIANT_TYPE("(a{sv})"), G_DBUS_CALL_FLAGS_NONE, 1000, nullptr, nullptr);
+      if (!properties) {
+        continue;
+      }
+      GVariant *dictionary = g_variant_get_child_value(properties, 0);
+      const gchar *name = nullptr;
+      const gchar *current = nullptr;
+      gboolean touch = FALSE;
+      g_variant_lookup(dictionary, "name", "&s", &name);
+      g_variant_lookup(dictionary, "outputName", "&s", &current);
+      g_variant_lookup(dictionary, "touch", "b", &touch);
+      if (touch && name && std::string_view(name).find("libvirtualhid") != std::string_view::npos && (!current || output_name != current)) {
+        auto *result = g_dbus_connection_call_sync(bus, "org.kde.KWin", path.c_str(), "org.freedesktop.DBus.Properties", "Set", g_variant_new("(ssv)", "org.kde.KWin.InputDevice", "outputName", g_variant_new_string(output_name.c_str())), nullptr, G_DBUS_CALL_FLAGS_NONE, 1000, nullptr, nullptr);
+        if (result) {
+          BOOST_LOG(info) << "[kwingrab] Touchscreen "sv << sys_names[index] << " mapped to "sv << output_name;
+          g_variant_unref(result);
+        }
+      }
+      g_variant_unref(dictionary);
+      g_variant_unref(properties);
+    }
+    g_free(sys_names);
+    g_variant_unref(boxed);
+    g_variant_unref(reply);
+  }
+
+  /**
    * Display backend
    *
    * Orchestrates screencast_t and implements pipewire_display_t
@@ -683,12 +726,29 @@ namespace kwin {
         this->height = screencast->out_params->height;
         this->logical_width = 0;  // Explicitly mark for pipewire_display_t to try to figure this out.
         this->logical_height = 0;  // Explicitly Mark for pipewire_display_t to try to figure this out.
+        if (!display_name.empty() && !touch_mapper.joinable()) {
+          // A reconnecting client makes a new touchscreen, so the mapping repeats while the capture runs
+          touch_mapper = std::jthread([display_name](const std::stop_token &stop) {
+            GDBusConnection *bus = g_bus_get_sync(G_BUS_TYPE_SESSION, nullptr, nullptr);
+            if (!bus) {
+              return;
+            }
+            while (!stop.stop_requested()) {
+              map_touchscreens(bus, display_name);
+              for (int tick = 0; tick < 30 && !stop.stop_requested(); ++tick) {
+                std::this_thread::sleep_for(100ms);
+              }
+            }
+            g_object_unref(bus);
+          });
+        }
         return 0;
       }
       return -1;
     }
 
     std::unique_ptr<screencast_t> screencast;  ///< Screencast.
+    std::jthread touch_mapper;  ///< Keeps Sunshine's touchscreens on the captured output (htpc).
   };
 }  // namespace kwin
 

@@ -9,6 +9,14 @@
   <Navbar></Navbar>
   <div id="content" class="container">
     <h1 class="my-4 text-center">{{ $t('pin.pin_pairing') }}</h1>
+    <div class="d-flex flex-column align-items-center mb-4">
+      <div class="card p-4 text-center" style="max-width: 24rem">
+        <h2 class="h5">{{ $t('pin.qr_title') }}</h2>
+        <p>{{ $t('pin.qr_help') }}</p>
+        <div v-if="qrSvg" class="bg-white p-2 rounded" v-html="qrSvg"></div>
+        <button v-else type="button" class="btn btn-primary" @click="showPairCode">{{ $t('pin.qr_show') }}</button>
+      </div>
+    </div>
     <form class="form d-flex flex-column align-items-center" id="form" @submit.prevent="registerDevice">
       <div class="card flex-column d-flex p-4 mb-4">
         <div class="input-group mt-2">
@@ -63,6 +71,7 @@
   import { initApp } from './init'
   import Navbar from './Navbar.vue'
   import { apiFetch } from './fetch_utils'
+  import qrcode from 'qrcode-generator'
   import {
     Forward,
     Hash,
@@ -86,6 +95,9 @@
         name: '',
         pendingPairings: [],
         pin: '',
+        qrSvg: '',
+        qrLink: '',
+        qrTimer: null,
         refreshTimer: null,
         selectedPairingId: '',
         status: null,
@@ -97,8 +109,35 @@
     },
     beforeUnmount() {
       window.clearInterval(this.refreshTimer);
+      window.clearInterval(this.qrTimer);
     },
     methods: {
+      /**
+       * Show the pairing QR code, fetched again every minute so its one time PIN stays valid while it shows.
+       */
+      async showPairCode() {
+        try {
+          const response = await apiFetch('./api/pair-link', {method: 'GET'});
+          const body = await response.json();
+          if (!body.status) {
+            throw new Error('no link');
+          }
+          if (body.link !== this.qrLink) {
+            const code = qrcode(0, 'M');
+            code.addData(body.link);
+            code.make();
+            this.qrSvg = code.createSvgTag({cellSize: 5, margin: 4});
+            this.qrLink = body.link;
+          }
+          if (!this.qrTimer) {
+            this.qrTimer = window.setInterval(() => this.showPairCode(), 60000);
+          }
+        } catch (error) {
+          console.error('Failed to make the pairing QR code', error);
+          this.status = {type: 'danger', message: this.i18n.t('pin.qr_failure')};
+        }
+      },
+
       /**
        * Refresh the authenticated list of pairing requests awaiting approval.
        */
