@@ -25,9 +25,10 @@ screen to a phone with Moonlight, used by the [HTPC suite](https://github.com/js
 * **The phone's motion for emulators:** `phone_motion_port` (such as `26760`) serves the first controller's motion as a
   cemuhook (DSU) server on `127.0.0.1`, which Azahar, Cemu and Dolphin read, so a phone's tilt reaches them without a
   virtual controller.
-* **The PC's own WiFi network:** `hotspot_file` and `hotspot_address` tell paired clients a WiFi network the PC runs for
-  them, and the pairing QR code carries it too, so moonlight-htpc joins it without a new pairing. Sunshine doesn't run
-  the network; see [The PC's own WiFi network](#the-pcs-own-wifi-network) for what to give it.
+* **The PC's own WiFi network:** `hotspot_file` tells paired clients a WiFi network the PC runs for them, and the
+  pairing QR code carries it too, so moonlight-htpc joins it without a new pairing. `hotspot_command` runs a program
+  that starts and stops the network with Sunshine, such as the `sunshine-hotspot` in this repo; see
+  [The PC's own WiFi network](#the-pcs-own-wifi-network).
 * **Tell the client the screen's shape:** the server info says `ScreenOrientation` is `portrait` when the captured screen
     is taller than wide, or what `screen_orientation` (`portrait` or `landscape`) sets.
   [moonlight-htpc](https://github.com/jsphgei-dot/moonlight-htpc) streams in portrait when it says `portrait`, for a
@@ -51,18 +52,11 @@ av1_mode = 1
 ## The PC's own WiFi network
 
 Through a home router, touching the phone can stall the video, while a network straight from the PC stays smooth.
-Sunshine doesn't run that network, since that takes root and a WiFi interface of its own. Run it with any hotspot
-tool (NetworkManager's `nmcli device wifi hotspot`, `hostapd`, or Windows' Mobile hotspot), then tell Sunshine about it:
-
-```
-hotspot_file = /home/user/.config/sunshine/hotspot.json
-hotspot_address = 10.42.0.1
-```
-
-`hotspot.json` holds `{"ssid": "...", "password": "..."}`, and `hotspot_address` is the PC's address on that network
-(`10.42.0.1` for NetworkManager, `192.168.137.1` for Windows' Mobile hotspot). Sunshine reads the file on each request,
-so it can be written after Sunshine starts. Paired moonlight-htpc clients learn it from the server info over HTTPS, and
-new ones from the pairing QR code, and join it when the PC is selected while it is up.
+[`hotspot/sunshine-hotspot`](hotspot/README.md) runs one, beside the home WiFi on Linux and as the Mobile hotspot on
+Windows, and ships in the AppImage and the zip. Sunshine runs it with `hotspot_command`, or any program that takes
+`start` and `stop` and writes the `hotspot_file` (`{"ssid": "...", "password": "...", "address": "..."}`). Paired
+moonlight-htpc clients learn the network from the server info over HTTPS, and new ones from the pairing QR code, and
+join it when the PC is selected while it is up.
 
 ## Releases
 

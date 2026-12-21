@@ -683,6 +683,75 @@ namespace nvhttp {
     return found;
   }
 
+  /**
+   * @brief The name, password and address of this PC's own WiFi network from hotspot_file, or nothing. Read on each
+   * call, since the file can be written after Sunshine starts.
+   */
+  struct hotspot_details_t {
+    std::string ssid;
+    std::string password;
+    std::string address;
+  };
+
+  std::optional<hotspot_details_t> hotspot_details() {
+    if (config::nvhttp.hotspot_file.empty()) {
+      return std::nullopt;
+    }
+    try {
+      pt::ptree hotspot;
+      pt::read_json(config::nvhttp.hotspot_file, hotspot);
+      auto address = config::nvhttp.hotspot_address.empty() ? hotspot.get<std::string>("address") : config::nvhttp.hotspot_address;
+      return hotspot_details_t {hotspot.get<std::string>("ssid"), hotspot.get<std::string>("password"), address};
+    } catch (const pt::ptree_error &error) {
+      BOOST_LOG(debug) << "No WiFi network in "sv << config::nvhttp.hotspot_file << ": "sv << error.what();
+      return std::nullopt;
+    }
+  }
+
+  /**
+   * @brief Runs hotspot_command with start now, and with stop when Sunshine closes.
+   */
+  class hotspot_t: public platf::deinit_t {
+  public:
+    hotspot_t():
+        starting {run("start")} {
+    }
+
+    ~hotspot_t() override {
+      finish(starting, 60s);
+      auto stopping = run("stop");
+      finish(stopping, 30s);
+    }
+
+  private:
+    boost::process::v1::child run(const std::string &action) const {
+      boost::process::v1::environment env = boost::this_process::environment();
+      env["SUNSHINE_HOTSPOT_FILE"] = config::nvhttp.hotspot_file;
+      auto working_dir = boost::filesystem::current_path();
+      std::error_code ec;
+      auto child = platf::run_command(false, false, config::nvhttp.hotspot_command + " " + action, working_dir, env, nullptr, ec, nullptr);
+      if (ec) {
+        BOOST_LOG(warning) << "Couldn't run hotspot_command "sv << action << ": "sv << ec.message();
+      }
+      return child;
+    }
+
+    static void finish(boost::process::v1::child &child, std::chrono::seconds limit) {
+      if (child.valid() && !child.wait_for(limit)) {
+        child.terminate();
+      }
+    }
+
+    boost::process::v1::child starting;
+  };
+
+  std::unique_ptr<platf::deinit_t> start_hotspot() {
+    if (config::nvhttp.hotspot_command.empty()) {
+      return nullptr;
+    }
+    return std::make_unique<hotspot_t>();
+  }
+
   std::string qr_pair_link() {
     std::string pin;
     {
@@ -706,14 +775,8 @@ namespace nvhttp {
 
     auto link = std::format("{}#a={}&p={}&f={}&n={}", QR_PAIR_PAGE, http::url_escape(boost::algorithm::join(addresses, ",")), pin, util::hex_vec(digest.begin(), digest.begin() + digest_size), http::url_escape(config::nvhttp.sunshine_name));
     // The PC's own WiFi network, which Moonlight HTPC joins and pairs through when it is up
-    if (!config::nvhttp.hotspot_file.empty() && !config::nvhttp.hotspot_address.empty()) {
-      try {
-        pt::ptree hotspot;
-        pt::read_json(config::nvhttp.hotspot_file, hotspot);
-        link += std::format("&w={}&k={}&h={}", http::url_escape(hotspot.get<std::string>("ssid")), http::url_escape(hotspot.get<std::string>("password")), http::url_escape(config::nvhttp.hotspot_address));
-      } catch (const pt::ptree_error &error) {
-        BOOST_LOG(warning) << "Couldn't read hotspot_file for the pairing code: " << error.what();
-      }
+    if (auto hotspot = hotspot_details()) {
+      link += std::format("&w={}&k={}&h={}", http::url_escape(hotspot->ssid), http::url_escape(hotspot->password), http::url_escape(hotspot->address));
     }
     return link;
   }
@@ -1331,20 +1394,11 @@ namespace nvhttp {
     if constexpr (std::is_same_v<SunshineHTTPS, T>) {
       tree.put("root.mac", platf::get_mac_address(net::addr_to_normalized_string(local_endpoint.address())));
 
-      // htpc: this PC's own WiFi network, for paired clients only since it carries the password. Read on each request,
-      // as the file can be written after Sunshine starts, and kept out of the config, which is logged
-      if (!config::nvhttp.hotspot_file.empty() && !config::nvhttp.hotspot_address.empty()) {
-        try {
-          pt::ptree hotspot;
-          pt::read_json(config::nvhttp.hotspot_file, hotspot);
-          const auto ssid = hotspot.get<std::string>("ssid");
-          const auto password = hotspot.get<std::string>("password");
-          tree.put("root.HotspotSsid", ssid);
-          tree.put("root.HotspotPassphrase", password);
-          tree.put("root.HotspotAddress", config::nvhttp.hotspot_address);
-        } catch (const pt::ptree_error &) {
-          BOOST_LOG(debug) << "No WiFi network to tell clients in "sv << config::nvhttp.hotspot_file;
-        }
+      // htpc: this PC's own WiFi network, for paired clients only since it carries the password
+      if (auto hotspot = hotspot_details()) {
+        tree.put("root.HotspotSsid", hotspot->ssid);
+        tree.put("root.HotspotPassphrase", hotspot->password);
+        tree.put("root.HotspotAddress", hotspot->address);
       }
     } else {
       tree.put("root.mac", "00:00:00:00:00:00");

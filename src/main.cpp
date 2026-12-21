@@ -455,6 +455,7 @@ int main(int argc, char *argv[]) {
   reed_solomon_init();
   auto input_deinit_guard = input::init();
   auto phone_microphone_guard = config::audio.phone_microphone.empty() ? nullptr : phone_media::add_microphone(config::audio.phone_microphone);
+  auto hotspot_guard = nvhttp::start_hotspot();
 
   if (config::input.controller && input::probe_gamepads()) {
     BOOST_LOG(warning) << "No gamepad input is available"sv;

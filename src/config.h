@@ -283,7 +283,8 @@ namespace config {
     std::string external_ip;  ///< External address advertised to clients when configured.
 
     std::string hotspot_file;  ///< JSON file with the ssid and password of this PC's own WiFi network, told to paired clients (htpc).
-    std::string hotspot_address;  ///< Address of this PC on that network (htpc).
+    std::string hotspot_address;  ///< Address of this PC on that network, or the file's own address (htpc).
+    std::string hotspot_command;  ///< Run with start when Sunshine starts and stop when it closes, to run that network (htpc).
   };
 
   /**

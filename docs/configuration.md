@@ -1800,9 +1800,9 @@ supported on the current platform.
         <td colspan="2">
             A JSON file with the `ssid` and `password` of this PC's own WiFi network. Paired clients get them in the server
             info over HTTPS, and the pairing QR code carries them, so moonlight-htpc can join that network by itself.
-            Needs `hotspot_address` too. Sunshine doesn't run the network, and reads the file on each request, so a
-            script can write it after Sunshine starts. For example: `{"ssid": "My PC", "password": "at least 8 chars"}`.
-            (htpc fork)
+            Sunshine reads the file on each request, so `hotspot_command` or a script can write it after Sunshine
+            starts. For example: `{"ssid": "My PC", "password": "at least 8 chars", "address": "10.42.0.1"}`. The
+            address can be left out when `hotspot_address` is set. (htpc fork)
         </td>
     </tr>
     <tr>
@@ -1821,7 +1821,7 @@ supported on the current platform.
     <tr>
         <td>Description</td>
         <td colspan="2">
-            The address of this PC on the network in `hotspot_file`. (htpc fork)
+            The address of this PC on the network in `hotspot_file`, used over the file's own `address`. (htpc fork)
         </td>
     </tr>
     <tr>
@@ -1831,6 +1831,27 @@ supported on the current platform.
     <tr>
         <td>Example</td>
         <td colspan="2">@code{}hotspot_address = 10.42.0.1@endcode</td>
+    </tr>
+</table>
+
+### hotspot_command
+
+<table>
+    <tr>
+        <td>Description</td>
+        <td colspan="2">
+            A command run with `start` added when Sunshine starts and with `stop` when it closes, to run the network in
+            `hotspot_file`, which it gets as `SUNSHINE_HOTSPOT_FILE`. Sunshine waits up to 60 seconds for `start` and
+            30 for `stop` when closing. `sunshine-hotspot` (see `hotspot/README.md`) is one. (htpc fork)
+        </td>
+    </tr>
+    <tr>
+        <td>Default</td>
+        <td colspan="2">unset</td>
+    </tr>
+    <tr>
+        <td>Example</td>
+        <td colspan="2">@code{}hotspot_command = /usr/local/lib/sunshine-hotspot/sunshine-hotspot@endcode</td>
     </tr>
 </table>
 

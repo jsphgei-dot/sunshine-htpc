@@ -32,6 +32,11 @@ install(DIRECTORY "${SUNSHINE_SOURCE_ASSETS_DIR}/windows/misc/path/"
         DESTINATION "scripts"
         COMPONENT assets)
 
+# htpc: the WiFi network for Moonlight clients, run by hotspot_command
+install(FILES "${CMAKE_SOURCE_DIR}/hotspot/windows/sunshine-hotspot.ps1"
+        DESTINATION "scripts"
+        COMPONENT assets)
+
 # Configurable options for the service
 install(DIRECTORY "${SUNSHINE_SOURCE_ASSETS_DIR}/windows/misc/autostart/"
         DESTINATION "scripts"

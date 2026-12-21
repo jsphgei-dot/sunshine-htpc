@@ -840,6 +840,7 @@ namespace config {
     {},  // external_ip
     {},  // hotspot_file
     {},  // hotspot_address
+    {},  // hotspot_command
   };
 
   /**
@@ -1744,6 +1745,7 @@ namespace config {
     string_f(vars, "external_ip", nvhttp.external_ip);
     string_f(vars, "hotspot_file", nvhttp.hotspot_file);
     string_f(vars, "hotspot_address", nvhttp.hotspot_address);
+    string_f(vars, "hotspot_command", nvhttp.hotspot_command);
     list_prep_cmd_f(vars, "global_prep_cmd", config::sunshine.prep_cmds);
 
     string_f(vars, "audio_sink", audio.sink);

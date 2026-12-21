@@ -23,6 +23,7 @@
 
 // local includes
 #include "crypto.h"
+#include "platform/common.h"
 
 /**
  * @brief Contains all the functions and variables related to the nvhttp (GameStream) server.
@@ -234,6 +235,11 @@ namespace nvhttp {
    * 3 minutes from the last call. Empty when this PC has no address or certificate.
    */
   std::string qr_pair_link();
+
+  /**
+   * @brief Runs hotspot_command with start, and with stop when the result goes. Empty when it isn't set (htpc).
+   */
+  std::unique_ptr<platf::deinit_t> start_hotspot();
 
   /**
    * @brief Cancel a pairing request that is waiting for operator approval.

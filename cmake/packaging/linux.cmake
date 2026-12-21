@@ -3,6 +3,10 @@
 install(DIRECTORY "${SUNSHINE_SOURCE_ASSETS_DIR}/linux/assets/"
         DESTINATION "${SUNSHINE_ASSETS_DIR}")
 
+# htpc: the WiFi network for Moonlight clients, run by hotspot_command
+install(PROGRAMS "${CMAKE_SOURCE_DIR}/hotspot/linux/sunshine-hotspot"
+        DESTINATION "${CMAKE_INSTALL_BINDIR}")
+
 # copy assets (excluding shaders) to build directory, for running without install
 file(COPY "${SUNSHINE_SOURCE_ASSETS_DIR}/linux/assets/"
         DESTINATION "${CMAKE_BINARY_DIR}/assets"
