@@ -84,7 +84,7 @@ namespace phone_media {
       /**
        * @brief Runs an operation and waits for it, with the loop locked by the caller.
        */
-      void wait(pa_operation *operation) const {
+      void wait(pa_operation *operation) {
         while (operation && pa_operation_get_state(operation) == PA_OPERATION_RUNNING) {
           pa_threaded_mainloop_wait(loop.get());
         }
