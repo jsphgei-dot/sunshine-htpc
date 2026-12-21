@@ -737,9 +737,18 @@ namespace nvhttp {
     }
 
     static void finish(boost::process::v1::child &child, std::chrono::seconds limit) {
-      if (child.valid() && !child.wait_for(limit)) {
-        child.terminate();
+      if (!child.valid()) {
+        return;
       }
+      std::error_code ec;
+      const auto end = std::chrono::steady_clock::now() + limit;
+      while (child.running(ec) && std::chrono::steady_clock::now() < end) {
+        std::this_thread::sleep_for(100ms);
+      }
+      if (child.running(ec)) {
+        child.terminate(ec);
+      }
+      child.wait(ec);
     }
 
     boost::process::v1::child starting;
